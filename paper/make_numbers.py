@@ -1,7 +1,14 @@
-"""Numbers of the learned-vs-geometric ablation, written as LaTeX macros (paper/numbers_geom.tex).
+"""Every number in the paper, computed from the stored results and written as LaTeX macros and tables.
 
-Compares Ours (results/tsel_*.jsonl, rule voi) with Ours-Geom (results/tselgeom_*.jsonl) on the same layouts.
 Usage (from the repository root): python paper/make_numbers.py
+Writes paper/numbers.tex (macros), paper/table_rules.tex, paper/table_count.tex, paper/table_obs.tex.
+
+Settings (one folder of results each):
+  Main = results/obs2  touch outcome is only "body hit / not hit" (the paper's main setting)
+  Rich = results       four outcomes (miss / body-center / body-other / flange)
+  Mid  = results/obs3  three outcomes (miss / body / flange); only Ours and MaxUnc
+Statistics: paired differences by layout; 95% bootstrap CI over layouts (3,000 resamples, a fresh
+numpy default_rng(0) for every comparison); McNemar's exact test on discordant layouts.
 """
 import glob, json, os
 import numpy as np
@@ -9,170 +16,232 @@ from scipy.stats import binomtest
 
 ROOT = os.path.join(os.path.dirname(__file__), "..")
 VIS = (10.0, 15.0, 20.0, 25.0)
+SETTINGS = {"Main": "results/obs2", "Rich": "results", "Mid": "results/obs3"}
+RULES = ("voi", "unc", "rand", "geom", "fixshape")
+NAME = {"voi": "Ours", "unc": "Unc", "rand": "Rand", "geom": "Geom", "fixshape": "Fix"}
+MAC = []
 
 
 def load(pat):
     return [json.loads(l) for f in sorted(glob.glob(os.path.join(ROOT, pat))) for l in open(f)]
 
 
-def paired(a, b, rng):
-    d = a - b
+def frac3(x):                     # percent with one decimal, rounded like a 3-decimal fraction
+    return float(f"{x / 100:.3f}") * 100
+
+
+def pct(x):
+    return f"{frac3(x):.1f}\\%"
+
+
+def sgn(x):
+    return f"{frac3(x):+.1f}".replace("-", "$-$")
+
+
+def fp(p):
+    return "p<0.001" if p < 0.001 else f"p={p:.3f}"
+
+
+def paired(a, b):
+    rng = np.random.default_rng(0)
+    d = np.asarray(a, float) - np.asarray(b, float)
     bs = [d[rng.integers(0, len(d), len(d))].mean() for _ in range(3000)]
     w, l = int((d > 0).sum()), int((d < 0).sum())
     p = binomtest(w, w + l, 0.5).pvalue if w + l else 1.0
     return d.mean() * 100, np.percentile(bs, 2.5) * 100, np.percentile(bs, 97.5) * 100, w, l, p
 
 
-def fmt_p(p):
-    return "p<0.001" if p < 0.001 else f"p={p:.3f}"
+def ci(t):
+    m, lo, hi, *_ = t
+    return f"{sgn(m)} [{sgn(lo)}, {sgn(hi)}]"
 
 
-def main():
-    allr = load("results/tsel_*.jsonl")
-    ours = {r["i"]: r for r in allr if r["rule"] == "voi"}
-    unc = {r["i"]: r for r in allr if r["rule"] == "unc"}
-    geom = {r["i"]: r for r in load("results/tselgeom_*.jsonl")}
-    ids = sorted(set(ours) & set(geom))
-    out = os.path.join(ROOT, "paper", "numbers_geom.tex")
-    if len(ids) < 240:
-        open(out, "w").write(
-            "\\newcommand{\\GeomSummary}{[ablation running]}\n\\newcommand{\\GeomDiffShort}{[TBD]}\n"
-            f"\\newcommand{{\\GeomResultsParagraph}}{{[Ablation running: {len(ids)} of 240 layouts.]}}\n")
-        print("partial", len(ids)); return
-    rng = np.random.default_rng(0)
-    vis = np.array([ours[i]["vis"] for i in ids])
-    lines = []
-    res = {}
-    for k in (1, 2):
-        a = np.array([ours[i]["steps"][k - 1]["success"] for i in ids], float)
-        g = np.array([geom[i]["steps"][k - 1]["success"] for i in ids], float)
-        res[k] = (a, g, paired(a, g, rng))
-    a, g, (m, lo, hi, w, l, p) = res[1]
-    per = []
-    for v in VIS:
-        s = vis == v
-        mm, ll, hh, *_ = paired(a[s], g[s], rng)
-        per.append((v, a[s].mean() * 100, g[s].mean() * 100, mm, ll, hh))
-    a2, g2, (m2, lo2, hi2, w2, l2, p2) = res[2]
-    sd_o = np.median([ours[i]["steps"][0]["body_front_sd_mm"] for i in ids])
-    sd_g = np.median([geom[i]["steps"][0]["body_front_sd_mm"] for i in ids])
-    sign = lambda x: f"{float(f'{x / 100:.3f}') * 100:+.1f}".replace("-", "$-$")   # round like analyze_touchsel.py
-    u = np.array([unc[i]["steps"][0]["success"] for i in ids], float)
-    mu, lou, hiu, wu, lu, pu = paired(g, u, rng)
-    br = lambda d: float(np.mean([(d[i]["steps"][0]["p"] - d[i]["steps"][0]["success"]) ** 2 for i in ids]))
-    brier_o, brier_g = br(ours), br(geom)
-    summ = (f"{g.mean()*100:.1f}\\%, only {sign(m)} points below ours (95\\% CI [{sign(lo)}, {sign(hi)}], ${fmt_p(p)}$)")
-    para = (f"With the three-threshold model in place of $f_\\phi$ (\\Geom), success after one touch was {g.mean()*100:.1f}\\%, against "
-            f"{a.mean()*100:.1f}\\% for \\Ours{{}} (paired difference {sign(m)} points, 95\\% CI [{sign(lo)}, {sign(hi)}]; discordant layouts "
-            f"{w} vs.\\ {l}; McNemar ${fmt_p(p)}$). By visible length, \\Ours{{}} minus \\Geom{{}} was "
-            + ", ".join(f"{sign(x[3])} [{sign(x[4])}, {sign(x[5])}] at {x[0]:.0f}\\,mm" for x in per)
-            + f". After two touches, success was {a2.mean()*100:.1f}\\% versus {g2.mean()*100:.1f}\\% ({sign(m2)} [{sign(lo2)}, {sign(hi2)}], ${fmt_p(p2)}$). "
-            f"\\Geom{{}} was still {sign(mu)} points above \\Unc{{}} ([{sign(lou)}, {sign(hiu)}]; {wu} vs.\\ {lu}; ${fmt_p(pu)}$). "
-            f"The median spread of the body front edge after one touch was {sd_o:.1f}\\,mm for both, and the Brier score of the "
-            f"predicted success at the executed grasp was {brier_o:.3f} (\\Ours) and {brier_g:.3f} (\\Geom).")
-    open(out, "w").write(f"\\newcommand{{\\GeomSummary}}{{{summ}}}\n\\newcommand{{\\GeomDiffShort}}{{{sign(m)} points}}\n\\newcommand{{\\GeomVsUnc}}{{{sign(mu)} points}}\n\\newcommand{{\\GeomSucc}}{{{g.mean()*100:.1f}\\%}}\n"
-                         f"\\newcommand{{\\GeomResultsParagraph}}{{{para}}}\n")
-    print(open(out).read())
+def full(t):
+    m, lo, hi, w, l, p = t
+    return f"{sgn(m)} points (95\\% CI [{sgn(lo)}, {sgn(hi)}]; discordant {w} vs.\\ {l}; McNemar ${fp(p)}$)"
 
 
-if __name__ == "__main__":
-    main()
+def mac(name, val):
+    MAC.append(f"\\newcommand{{\\{name}}}{{{val}}}")
 
 
-def rules_table():
-    """Table of all touch rules (results/tsel, tselgeom, tselfixshape) and the fixed-shape macros."""
+def tsel(setting):
+    d = SETTINGS[setting]
     by = {}
-    for pat in ("results/tsel_*.jsonl", "results/tselgeom_*.jsonl", "results/tselfixshape_*.jsonl"):
-        for r in load(pat):
+    for pat in ("tsel_*.jsonl", "tselgeom_*.jsonl", "tselfixshape_*.jsonl"):
+        for r in load(f"{d}/{pat}"):
             by.setdefault(r["i"], {})[r["rule"]] = r
-    ids = sorted(i for i, v in by.items() if len(v) == 5)
-    rng = np.random.default_rng(1)
+    return by
+
+
+def touch_rules(setting):
+    """Main comparison: success after 1 and 2 touches, paired differences, per visibility, touch analysis."""
+    by = tsel(setting)
+    rules = [r for r in RULES if all(r in v for v in by.values())] if by else []
+    ids = sorted(i for i, v in by.items() if all(r in v for r in rules))
     S = lambda ru, k: np.array([by[i][ru]["steps"][k]["success"] for i in ids], float)
-    sign = lambda x: f"{float(f'{x / 100:.3f}') * 100:+.1f}".replace("-", "$-$")   # round like analyze_touchsel.py (3 decimals of a fraction)
-    rows = [("voi", "\\Ours", "yes", "grasp (lookahead)", "network"),
-            ("geom", "\\Geom", "yes", "grasp (lookahead)", "3 thresholds"),
-            ("fixshape", "\\Fix", "no (nominal)", "grasp (lookahead)", "network"),
-            ("unc", "\\Unc", "yes", "shape uncertainty", "network"),
-            ("rand", "\\Rand", "yes", "random", "network")]
-    # bootstrap streams chosen to reproduce the CIs printed by analyze_touchsel.py (unc, then rand on one stream)
-    # and by main() above (geom); fixshape gets its own fresh stream
-    rng_ur = np.random.default_rng(0)
-    diffs = {"unc": paired(S("voi", 0), S("unc", 0), rng_ur)}
-    diffs["rand"] = paired(S("voi", 0), S("rand", 0), rng_ur)
-    diffs["geom"] = paired(S("voi", 0), S("geom", 0), np.random.default_rng(0))
-    diffs["fixshape"] = paired(S("voi", 0), S("fixshape", 0), np.random.default_rng(0))
+    vis = np.array([by[i]["voi"]["vis"] for i in ids])
+    P = setting
+    mac(f"{P}N", len(ids))
+    for ru in rules:
+        n = NAME[ru]
+        mac(f"{P}{n}One", pct(S(ru, 0).mean() * 100)); mac(f"{P}{n}Two", pct(S(ru, 1).mean() * 100))
+        mac(f"{P}{n}SD", f"{np.median([by[i][ru]['steps'][0]['body_front_sd_mm'] for i in ids]):.1f}\\,mm")
+        for v in VIS:
+            mac(f"{P}{n}Vis{int(v)}", f"{S(ru, 0)[vis == v].mean() * 100:.0f}\\%")
+        if ru != "voi":
+            for k, kn in ((0, "One"), (1, "Two")):
+                t = paired(S("voi", k), S(ru, k))
+                mac(f"{P}D{n}{kn}", full(t)); mac(f"{P}D{n}{kn}Short", f"{sgn(t[0])} points"); mac(f"{P}D{n}{kn}CI", ci(t))
+            for v in VIS:
+                m = vis == v
+                mac(f"{P}D{n}Vis{int(v)}", ci(paired(S("voi", 0)[m], S(ru, 0)[m])))
+    if "geom" in rules:
+        mac(f"{P}GeomVsUnc", full(paired(S("geom", 0), S("unc", 0))))
+        br = lambda ru: float(np.mean([(by[i][ru]["steps"][0]["p"] - by[i][ru]["steps"][0]["success"]) ** 2 for i in ids]))
+        mac(f"{P}BrierOursOne", f"{br('voi'):.3f}"); mac(f"{P}BrierGeomOne", f"{br('geom'):.3f}")
+    if "fixshape" in rules:
+        mac(f"{P}FixVsUnc", full(paired(S("fixshape", 0), S("unc", 0))))
+    # where the first touch lands, relative to the true body (outside = >=3 mm before the front edge or >=5 mm past the back edge)
+    for ru in ("voi", "unc"):
+        rel = np.array([by[i][ru]["steps"][0]["touch_rel_mm"] for i in ids])
+        f0 = np.array([by[i][ru]["body_mm"][0] for i in ids]); b0 = np.array([by[i][ru]["body_mm"][1] for i in ids])
+        out = (rel <= f0 - 3) | (rel >= b0 + 5); mid = np.abs(rel - (f0 + b0) / 2) <= 5
+        obs = np.bincount([by[i][ru]["steps"][0]["obs"] for i in ids], minlength=4) / len(ids) * 100
+        n = NAME[ru]
+        mac(f"{P}{n}Outside", f"{out.mean() * 100:.0f}\\%"); mac(f"{P}{n}Mid", f"{mid.mean() * 100:.0f}\\%")
+        for o, on in zip(range(4), ("Miss", "Center", "Pad", "Flange")):
+            mac(f"{P}{n}Obs{on}", f"{obs[o]:.0f}\\%")
+        same = np.mean([abs(by[i][ru]["steps"][1]["touch_rel_mm"] - by[i][ru]["steps"][0]["touch_rel_mm"]) < 2 for i in ids]) * 100
+        mac(f"{P}{n}SameSecond", f"{same:.0f}\\%")
+        body_hit = np.mean([by[i][ru]["steps"][0]["obs"] in (1, 2) for i in ids]) * 100
+        mac(f"{P}{n}BodyHit", f"{body_hit:.0f}\\%")
+    # failures moving the part, and the part motion during touching, pooled over Ours/MaxUnc/Random and both touches
+    F = [s for i in ids for ru in ("voi", "unc", "rand") if ru in rules for s in by[i][ru]["steps"] if not s["success"]]
+    mv = np.array([s["moved_mm"] for s in F if s.get("moved_mm") is not None])
+    mac(f"{P}FailN", len(F)); mac(f"{P}FailMoved", f"{(mv > 10).mean() * 100:.0f}\\%"); mac(f"{P}FailMedian", f"{np.median(mv):.0f}\\,mm")
+    tm = [s["touch_moved_total_mm"] for i in ids for ru in rules for s in by[i][ru]["steps"] if s.get("touch_moved_total_mm") is not None]
+    if tm:
+        mac(f"{P}TouchMovedTotal", f"{max(tm):.1f}\\,mm")
+    # time to a completed grasp (every 12th layout, Ours)
+    sub = [i for i in ids if i % 12 == 0]
+    for k, kn in ((0, "One"), (1, "Two")):
+        mac(f"{P}Time{kn}", f"{np.median([by[i]['voi']['steps'][k]['t_end'] for i in sub]):.1f}\\,s")
+    mac(f"{P}TimeN", len(sub))
+    return by, ids, rules
+
+
+def rules_table(by, ids):
+    rows = [("voi", "yes", "grasp (lookahead)", "network"), ("geom", "yes", "grasp (lookahead)", "3 thresholds"),
+            ("fixshape", "no (nominal)", "grasp (lookahead)", "network"), ("unc", "yes", "shape uncertainty", "network"),
+            ("rand", "yes", "random", "network")]
+    S = lambda ru, k: np.array([by[i][ru]["steps"][k]["success"] for i in ids], float)
     body = []
-    for key, name, shp, crit, model in rows:
-        cells = [f"{S(key, k).mean() * 100:.1f}\\%" for k in (0, 1)]
-        if key == "voi":
-            diff = "---"
-        else:
-            m, lo, hi, w, l, p = diffs[key]
-            diff = f"{sign(m)} [{sign(lo)}, {sign(hi)}]"
-        body.append(f"{name} & {shp} & {crit} & {model} & {cells[0]} & {cells[1]} & {diff} \\\\")
-    tab = ("\\begin{table*}[t]\n\\caption{Touch rules: what each estimates and how it chooses touches, and grasp success after one and two touches "
-           f"({len(ids)} paired layouts). The last column is \\Ours{{}} minus the rule after one touch, with a 95\\% bootstrap CI.}}\n"
+    for ru, shp, crit, model in rows:
+        diff = "---" if ru == "voi" else ci(paired(S("voi", 0), S(ru, 0)))
+        body.append(f"\\{NAME[ru] if ru != 'voi' else 'Ours'}{{}} & {shp} & {crit} & {model} & "
+                    f"{pct(S(ru, 0).mean() * 100)} & {pct(S(ru, 1).mean() * 100)} & {diff} \\\\")
+    tab = ("\\begin{table*}[t]\n\\caption{Touch rules with hit/miss outcomes: what each estimates and how it chooses touches, and grasp success "
+           f"after one and two touches ({len(ids)} paired layouts). The last column is \\Ours{{}} minus the rule after one touch, with a 95\\% bootstrap CI.}}\n"
            "\\label{tab:rules}\n\\centering\n\\small\n\\begin{tabular}{@{}lllllll@{}}\n\\toprule\n"
            "Rule & Hidden shape estimated & Touch criterion & Success model & 1 touch & 2 touches & \\Ours{} $-$ rule \\\\\n\\midrule\n"
-           + "\n".join(body) + "\n\\bottomrule\n\\end{tabular}\n\\end{table*}\n")
+           + "\n".join(body).replace("\\Rand{}", "\\Rand").replace("\\Unc{}", "\\Unc").replace("\\Geom{}", "\\Geom").replace("\\Fix{}", "\\Fix").replace("\\Ours{}", "\\Ours")
+           + "\n\\bottomrule\n\\end{tabular}\n\\end{table*}\n")
     open(os.path.join(ROOT, "paper", "table_rules.tex"), "w").write(tab)
-    vis = np.array([by[i]["voi"]["vis"] for i in ids])
-    m, lo, hi, w, l, p = diffs["fixshape"]
-    m10, lo10, hi10, *_ = paired(S("voi", 0)[vis == 10], S("fixshape", 0)[vis == 10], rng)
-    mu, lou, hiu, wu, lu, pu = paired(S("fixshape", 0), S("unc", 0), rng)
-    fx = S("fixshape", 0).mean() * 100
-    mac = (f"\\newcommand{{\\FixSucc}}{{{fx:.1f}\\%}}\n"
-           f"\\newcommand{{\\FixDiff}}{{{sign(m)} points (95\\% CI [{sign(lo)}, {sign(hi)}]; discordant {w} vs.\\ {l}; McNemar ${fmt_p(p)}$)}}\n"
-           f"\\newcommand{{\\FixDiffShort}}{{{sign(m)} points}}\n"
-           f"\\newcommand{{\\FixDiffTen}}{{{sign(m10)} [{sign(lo10)}, {sign(hi10)}]}}\n"
-           f"\\newcommand{{\\FixVsUnc}}{{{sign(mu)} points ([{sign(lou)}, {sign(hiu)}]; ${fmt_p(pu)}$)}}\n")
-    open(os.path.join(ROOT, "paper", "numbers_fix.tex"), "w").write(mac)
-    print(tab); print(mac)
 
 
-if __name__ == "__main__":
-    rules_table()
+def branch(setting):
+    """Number of touches and stopping, calibration, failures (120 layouts, Ours touching up to four times)."""
+    R = sorted(load(f"{SETTINGS[setting]}/branch_[0-9].jsonl"), key=lambda r: r["i"])
+    if not R:
+        return
+    P = setting
+    def pick(r, rule):
+        st = r["steps"]
+        if rule[0] == "B":
+            return st[rule[1]]
+        for s in st:
+            if s["p"] >= rule[1] or s["k"] == len(st) - 1:
+                return s
+    conds = [("A: no touch", ("B", 0), "A"), ("B1: 1 touch", ("B", 1), "Bone"), ("B2: 2 touches", ("B", 2), "Btwo"),
+             ("B3: 3 touches", ("B", 3), "Bthree"), ("B4: 4 touches", ("B", 4), "Bfour")] + \
+            [(f"C({t})", ("C", t), "C" + str(t).replace(".", "")) for t in (0.8, 0.85, 0.9, 0.95)]
+    vis = np.array([r["vis"] for r in R])
+    rows = []
+    succ = {}
+    for label, rule, key in conds:
+        ch = [pick(r, rule) for r in R]
+        s = np.array([c["success"] for c in ch], float); k = np.array([c["k"] for c in ch], float)
+        succ[key] = (s, k)
+        per = " / ".join(f"{s[vis == v].mean() * 100:.0f}" for v in VIS)
+        rows.append(f"{label} & {pct(s.mean() * 100)} & {k.mean():.2f} & {per}\\% \\\\")
+        mac(f"{P}Count{key}", pct(s.mean() * 100)); mac(f"{P}Count{key}Touches", f"{k.mean():.2f}")
+        for v in VIS:
+            mac(f"{P}Count{key}Vis{int(v)}", f"{s[vis == v].mean() * 100:.0f}\\%")
+    mac(f"{P}CountN", len(R))
+    for a, b in (("Btwo", "Bone"), ("C085", "Bone"), ("C09", "Bone"), ("C085", "Btwo"), ("C09", "Btwo"), ("C095", "Btwo")):
+        t = paired(succ[a][0], succ[b][0])
+        dk = succ[a][1].mean() - succ[b][1].mean()
+        mac(f"{P}Diff{a}{b}", f"{ci(t)}, ${fp(t[5])}$, {f'{dk:+.2f}'.replace('-', '$-$')} touches")
+    tab = ("\\begin{table}[t]\n\\caption{Number of touches and stopping with hit/miss outcomes (" + str(len(R)) + " layouts)}\n\\label{tab:count}\n"
+           "\\centering\n\\small\n\\begin{tabular}{@{}lccc@{}}\n\\toprule\nCondition & Success & Touches & By $v$ = 10/15/20/25\\,mm \\\\\n\\midrule\n"
+           + "\n".join(rows) + "\n\\bottomrule\n\\end{tabular}\n\\end{table}\n")
+    if setting == "Main":
+        open(os.path.join(ROOT, "paper", "table_count.tex"), "w").write(tab)
+    Pp = np.array([s["p"] for r in R for s in r["steps"]]); Ss = np.array([s["success"] for r in R for s in r["steps"]], float)
+    mac(f"{P}Brier", f"{np.mean((Pp - Ss) ** 2):.3f}"); mac(f"{P}CalibN", len(Pp))
+    hi = Pp >= 0.9; lo = Pp < 0.6
+    mac(f"{P}CalibHiShare", f"{hi.mean() * 100:.0f}\\%"); mac(f"{P}CalibHiObs", f"{Ss[hi].mean() * 100:.0f}\\%")
+    mac(f"{P}CalibLoN", int(lo.sum())); mac(f"{P}CalibLoObs", f"{Ss[lo].mean() * 100:.0f}\\%" if lo.any() else "---")
+    F = [s for r in R for s in r["steps"] if not s["success"]]
+    mv = np.array([s["moved_mm"] for s in F if s["moved_mm"] is not None])
+    mac(f"{P}BranchFailN", len(F)); mac(f"{P}BranchFailMoved", f"{(mv > 10).mean() * 100:.0f}\\%"); mac(f"{P}BranchFailMedian", f"{np.median(mv):.0f}\\,mm")
+    tm = [s["touch_moved_mm"] for r in R for s in r["steps"] if "touch_moved_mm" in s]
+    mac(f"{P}PressMoved", f"{max(tm):.2f}\\,mm")
+    b1fail = [r for r in R if not r["steps"][1]["success"]]
+    mac(f"{P}BoneFailN", len(b1fail))
 
 
 def obs_table():
-    """Coarser touch outcomes (results/tselobs3voiunc_*, tselobs2voiunc_*): table and macros (paper/table_obs.tex, numbers_obs.tex)."""
-    sign = lambda x: f"{float(f'{x / 100:.3f}') * 100:+.1f}".replace("-", "$-$")
-    base = {}
-    for r in load("results/tsel_*.jsonl"):
-        base.setdefault(r["i"], {})[r["rule"]] = r
-    sets = {"4": base}
-    for m in ("3", "2"):
-        d = {}
-        for r in load(f"results/tselobs{m}voiunc_*.jsonl"):
-            d.setdefault(r["i"], {})[r["rule"]] = r
-        sets[m] = d
-    ids = sorted(i for i in base if all(i in sets[m] and {"voi", "unc"} <= set(sets[m][i]) for m in ("3", "2")))
-    S = lambda m, ru, k: np.array([sets[m][i][ru]["steps"][k]["success"] for i in ids], float)
-    label = {"4": "4: miss / body-center / body-other / flange", "3": "3: miss / body / flange", "2": "2: body / no body"}
-    rows, mac = [], []
-    for m in ("4", "3", "2"):
-        dm, dlo, dhi, w, l, p = paired(S(m, "voi", 0), S(m, "unc", 0), np.random.default_rng(0))
-        rows.append(f"{label[m]} & {S(m, 'voi', 0).mean() * 100:.1f}\\% & {S(m, 'voi', 1).mean() * 100:.1f}\\% & "
-                    f"{S(m, 'unc', 0).mean() * 100:.1f}\\% & {S(m, 'unc', 1).mean() * 100:.1f}\\% & {sign(dm)} [{sign(dlo)}, {sign(dhi)}] \\\\")
-        name = {"4": "Four", "3": "Three", "2": "Two"}[m]
-        mac += [f"\\newcommand{{\\Obs{name}Ours}}{{{S(m, 'voi', 0).mean() * 100:.1f}\\%}}",
-                f"\\newcommand{{\\Obs{name}OursTwo}}{{{S(m, 'voi', 1).mean() * 100:.1f}\\%}}",
-                f"\\newcommand{{\\Obs{name}Unc}}{{{S(m, 'unc', 0).mean() * 100:.1f}\\%}}",
-                f"\\newcommand{{\\Obs{name}UncTwo}}{{{S(m, 'unc', 1).mean() * 100:.1f}\\%}}",
-                f"\\newcommand{{\\Obs{name}Gap}}{{{sign(dm)} points (95\\% CI [{sign(dlo)}, {sign(dhi)}]; {w} vs.\\ {l}; ${fmt_p(p)}$)}}"]
-    for ru, nm in (("voi", "Ours"), ("unc", "Unc")):
-        for k, kn in ((0, ""), (1, "Two")):
-            dm, dlo, dhi, w, l, p = paired(S("4", ru, k), S("3", ru, k), np.random.default_rng(0))
-            mac.append(f"\\newcommand{{\\ObsLoss{nm}{kn}}}{{{sign(dm)} points (95\\% CI [{sign(dlo)}, {sign(dhi)}]; ${fmt_p(p)}$)}}")
-    tab = ("\\begin{table}[t]\n\\caption{Coarser touch outcomes, in both the simulated observation and the belief update "
+    """Same layouts, Ours and MaxUnc, with 2, 3 and 4 touch outcomes."""
+    sets = {s: tsel(s) for s in ("Main", "Mid", "Rich")}
+    ids = sorted(set.intersection(*[set(i for i, v in sets[s].items() if {"voi", "unc"} <= set(v)) for s in sets]))
+    S = lambda s, ru, k: np.array([sets[s][i][ru]["steps"][k]["success"] for i in ids], float)
+    label = {"Main": "2: body / no body (main)", "Mid": "3: miss / body / flange", "Rich": "4: miss / body-center / body-other / flange"}
+    rows = []
+    for s in ("Main", "Mid", "Rich"):
+        rows.append(f"{label[s]} & {pct(S(s, 'voi', 0).mean() * 100)} & {pct(S(s, 'voi', 1).mean() * 100)} & "
+                    f"{pct(S(s, 'unc', 0).mean() * 100)} & {pct(S(s, 'unc', 1).mean() * 100)} & {ci(paired(S(s, 'voi', 0), S(s, 'unc', 0)))} \\\\")
+    for ru in ("voi", "unc"):
+        for k, kn in ((0, "One"), (1, "Two")):
+            mac(f"RichGain{NAME[ru]}{kn}", full(paired(S("Rich", ru, k), S("Main", ru, k))))
+    tab = ("\\begin{table}[t]\n\\caption{Richer touch outcomes, used both in the simulated observation and in the belief update "
            f"({len(ids)} paired layouts). Success after one and two touches; last column: \\Ours{{}} minus \\Unc{{}} after one touch.}}\n"
            "\\label{tab:obs}\n\\centering\n\\footnotesize\n\\setlength{\\tabcolsep}{3pt}\n\\begin{tabular}{@{}p{0.28\\linewidth}ccccl@{}}\n\\toprule\n"
            "Outcomes & \\multicolumn{2}{c}{\\Ours} & \\multicolumn{2}{c}{\\Unc} & Difference \\\\\n & 1 & 2 & 1 & 2 & (1 touch) \\\\\n\\midrule\n"
            + "\n".join(rows) + "\n\\bottomrule\n\\end{tabular}\n\\end{table}\n")
     open(os.path.join(ROOT, "paper", "table_obs.tex"), "w").write(tab)
-    open(os.path.join(ROOT, "paper", "numbers_obs.tex"), "w").write("\n".join(mac) + "\n")
-    print(tab); print("\n".join(mac))
+
+
+def vlm(setting):
+    R = load(f"{SETTINGS[setting]}/vlmcmp_*.jsonl")
+    if not R:
+        return
+    A = np.array([r["notouch"]["success"] for r in R], float); B = np.array([r["touch"]["success"] for r in R], float)
+    vis = np.array([r["vis"] for r in R])
+    P = setting
+    mac(f"{P}VlmN", len(R)); mac(f"{P}VlmNoTouch", pct(A.mean() * 100)); mac(f"{P}VlmTouch", pct(B.mean() * 100))
+    mac(f"{P}VlmDiff", full(paired(B, A)))
+    mac(f"{P}VlmTenNoTouch", f"{A[vis == 10].mean() * 100:.0f}\\%"); mac(f"{P}VlmTenTouch", f"{B[vis == 10].mean() * 100:.0f}\\%")
 
 
 if __name__ == "__main__":
+    for s in ("Main", "Rich"):
+        by, ids, rules = touch_rules(s)
+        if s == "Main" and len(rules) == 5:
+            rules_table(by, ids)
+        branch(s)
+        vlm(s)
     obs_table()
+    open(os.path.join(ROOT, "paper", "numbers.tex"), "w").write("% generated by paper/make_numbers.py; do not edit by hand\n" + "\n".join(MAC) + "\n")
+    print(len(MAC), "macros")
