@@ -10,7 +10,7 @@ Settings (one folder of results each):
 Statistics: paired differences by layout; 95% bootstrap CI over layouts (3,000 resamples, a fresh
 numpy default_rng(0) for every comparison); McNemar's exact test on discordant layouts.
 """
-import glob, json, os
+import glob, json, os, re
 import numpy as np
 from scipy.stats import binomtest
 
@@ -63,7 +63,11 @@ def full(t):
     return f"{sgn(m)} points (95\\% CI [{sgn(lo)}, {sgn(hi)}]; discordant {w} vs.\\ {l}; McNemar ${fp(p)}$)"
 
 
-def mac(name, val):
+WORD = {"10": "Ten", "15": "Fifteen", "20": "Twenty", "25": "TwentyFive", "08": "Eight", "085": "EightFive", "09": "Nine", "095": "NineFive"}
+
+
+def mac(name, val):                # LaTeX command names cannot hold digits: Vis10 -> VisTen, C085 -> CEightFive
+    name = re.sub(r"\d+", lambda m: WORD[m.group()], name)
     MAC.append(f"\\newcommand{{\\{name}}}{{{val}}}")
 
 
@@ -181,6 +185,12 @@ def branch(setting):
         for v in VIS:
             mac(f"{P}Count{key}Vis{int(v)}", f"{s[vis == v].mean() * 100:.0f}\\%")
     mac(f"{P}CountN", len(R))
+    # post hoc: two touches when only 10 mm is visible, one otherwise (the visible length is known from the camera)
+    sv = np.array([r["steps"][2 if r["vis"] == 10 else 1]["success"] for r in R], float)
+    mac(f"{P}CountVisRule", pct(sv.mean() * 100)); mac(f"{P}CountVisRuleTouches", f"{np.mean([2 if r['vis'] == 10 else 1 for r in R]):.2f}")
+    # predicted vs observed success after one touch at v = 10 mm
+    m10 = [r for r in R if r["vis"] == 10]
+    mac(f"{P}TenPredOne", f"{np.mean([r['steps'][1]['p'] for r in m10]):.2f}"); mac(f"{P}TenObsOne", f"{np.mean([r['steps'][1]['success'] for r in m10]):.2f}")
     for a, b in (("Btwo", "Bone"), ("C085", "Bone"), ("C09", "Bone"), ("C085", "Btwo"), ("C09", "Btwo"), ("C095", "Btwo")):
         t = paired(succ[a][0], succ[b][0])
         dk = succ[a][1].mean() - succ[b][1].mean()

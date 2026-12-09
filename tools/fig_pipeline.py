@@ -51,7 +51,7 @@ el.append(f"<text x='40' y='312' font-size='18' font-weight='700' fill='{FG}'>{T
 box(IX[0], R1, IW, IH, T("① 頭部カメラで見る", "(1) Look"), [T("領域分割と深度画像", "Head camera: mask"), T("奥は天板で見えない", "and depth; board")] + ([] if not EN else ["hides the back"]), "perception.py")
 box(IX[1], R1, IW, IH, T("② 形の候補をつくる", "(2) Candidates"), [T("候補（粒子）を 200 個", "200 particles:"), T("位置・向き・", "pose, flange length,"), T("フランジ長・本体長", "body length")], "perception.py")
 box(IX[2], R1, IW, IH, T("③ 触る点を選ぶ", "(3) Choose touch"), [T("触った後に得られる", "Max. expected best"), T("最良の成功確率の", "grasp success"), T("期待値が最大の点", "after the touch")], "partfilter.py", HI_BG, ACC, 2.5)
-box(IX[3], R1, IW, IH, T("④ 中指で軽く触る", "(4) Touch lightly"), [T("上から約 10g で触れる", "Middle finger, ~10 g"), T("観測：外れ／本体／", "Outcome: miss / body /"), T("フランジ（4 通り）", "flange (4 classes)")], "shelf.py")
+box(IX[3], R1, IW, IH, T("④ 中指で軽く触る", "(4) Touch lightly"), [T("上から約 10g で触れる", "Middle finger, ~10 g"), T("観測：本体に当たった", "Outcome: body hit"), T("か否か（2 通り）", "or not (2 classes)")], "shelf.py")
 box(IX[4], R1, IW, IH, T("⑤ 候補を更新", "(5) Update"), [T("観測の起こりやすさで", "Reweight by outcome"), T("重みを付けて引き直す", "likelihood, resample")], "partfilter.py")
 box(IX[4], R2, IW, IH, T("⑥ 掴む点を選ぶ", "(6) Choose grasp"), [T("候補で平均した", "Max. success averaged"), T("成功確率が最大の点", "over candidates")], "partfilter.py", HI_BG, ACC, 2.5)
 box(IX[3], R2, IW, IH, T("⑦ 掴んで持ち上げる", "(7) Grasp and lift"), [T("天板の下のまま移り、", "Move under the board,"), T("中指と親指で挟む", "pinch with 2 fingers")], "shelf.py")
