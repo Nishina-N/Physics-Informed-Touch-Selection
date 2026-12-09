@@ -3,7 +3,8 @@
 
 使い方（リポジトリの直下で。2つの試行を動かすので数分かかる）:
   uv run python tools/fig_layout64.py docs/figures/fig3_layout64.png
-  FIG_LANG=en uv run python tools/fig_layout64.py paper/figures/layout64.png   # 論文用（英語）
+  FIG_LANG=en uv run python tools/fig_layout64.py paper/figures/layout64.png   # 論文用（英語、4通りの結果）
+  OBS_MODE=2 FIG_LAYOUT=56 FIG_LANG=en uv run python tools/fig_layout64.py paper/figures/layout56.png   # 論文用（当たり／外れ）
 """
 import os, sys
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
@@ -12,7 +13,8 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 import view_trial as V
 
-LAYOUT = 64
+LAYOUT = int(os.environ.get("FIG_LAYOUT", 64))   # 論文（当たり／外れ）では FIG_LAYOUT=56 OBS_MODE=2
+VIS_MM = int(os.environ.get("FIG_VIS", 10))
 FONT = "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc"
 FONT_B = "/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc"
 font = lambda s, b=False: ImageFont.truetype(FONT_B if b else FONT, s, index=0)
@@ -80,8 +82,8 @@ def main(out):
         lab = Image.new("RGB", (ch, 50), "white"); ImageDraw.Draw(lab).text(
             ((ch - tw_) / 2, 6 + (28 - fs) // 2), name, font=font(fs, True), fill=(0, 0, 0))
         fig.paste(lab.rotate(90, expand=True), (5, y))
-    dr.text((60, H - 34), T("赤：触る点　青：掴む点　黄：形の候補ごとの本体の手前の縁（200個）　　配置64、見えている長さ10mm",
-                            "Red: touch point   Blue: grasp point   Yellow: body front edge of each shape candidate (200)   Layout 64, visible length 10 mm"),
+    dr.text((60, H - 34), T(f"赤：触る点　青：掴む点　黄：形の候補ごとの本体の手前の縁（200個）　　配置{LAYOUT}、見えている長さ{VIS_MM}mm",
+                            f"Red: touch point   Blue: grasp point   Yellow: body front edge of each shape candidate (200)   Layout {LAYOUT}, visible length {VIS_MM} mm"),
             font=font(22), fill=(80, 80, 80))
     fig.save(out); print("保存:", out)
 
