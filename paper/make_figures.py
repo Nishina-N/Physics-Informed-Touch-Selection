@@ -2,6 +2,7 @@
 
 Usage (from the repository root):
   python paper/make_figures.py        -> paper/figures/success_by_vis.pdf, paper/figures/calibration.pdf
+Results come from results/obs2 (touch outcome = body hit or not, the paper's main setting); set RES to use another folder.
 """
 import glob, json, os
 import numpy as np
@@ -11,8 +12,10 @@ import matplotlib.pyplot as plt
 
 ROOT = os.path.join(os.path.dirname(__file__), "..")
 OUT = os.path.join(ROOT, "paper", "figures")
+RES = os.environ.get("RES", "results/obs2")
 VIS = (10.0, 15.0, 20.0, 25.0)
-RULES = [("voi", "Ours", "#2a78d6", ""), ("geom", "Ours-Threshold", "#eda100", ""), ("unc", "MaxUnc", "#eb6834", "//"), ("rand", "Random", "#1baf7a", "..")]
+RULES = [("voi", "Ours", "#2a78d6", ""), ("geom", "Ours-Threshold", "#eda100", ""), ("fixshape", "Ours-FixedShape", "#8a5cc2", ""),
+         ("unc", "MaxUnc", "#eb6834", "//"), ("rand", "Random", "#1baf7a", "..")]
 INK, MUTED, GRID = "#1d2120", "#5f6763", "#e2e3dd"
 
 plt.rcParams.update({"font.family": "DejaVu Sans", "font.size": 8, "axes.edgecolor": MUTED, "axes.labelcolor": INK,
@@ -26,18 +29,20 @@ def load(pattern):
 
 def success_by_vis():
     by = {}
-    for r in load("results/tsel_*.jsonl") + load("results/tselgeom_*.jsonl"):
+    for r in load(f"{RES}/tsel_*.jsonl") + load(f"{RES}/tselgeom_*.jsonl") + load(f"{RES}/tselfixshape_*.jsonl"):
         by.setdefault(r["i"], {})[r["rule"]] = r
-    ids = sorted(i for i, v in by.items() if len(v) == 4)
+    ids = sorted(i for i, v in by.items() if len(v) == len(RULES))
     vis = np.array([by[i]["voi"]["vis"] for i in ids])
     groups = [f"{v:.0f} mm" for v in VIS] + ["All"]
-    fig, ax = plt.subplots(figsize=(3.45, 2.0))
-    marks = {"voi": "o", "geom": "D", "unc": "s", "rand": "^"}
-    w = 0.19
+    fig, ax = plt.subplots(figsize=(3.45, 2.2))
+    marks = {"voi": "o", "geom": "D", "fixshape": "P", "unc": "s", "rand": "^"}
+    w = 0.16
+    lo = 100
     for j, (key, name, col, _) in enumerate(RULES):         # dot plot: the axis need not start at zero
         s = np.array([by[i][key]["steps"][0]["success"] for i in ids], float)
         vals = [s[vis == v].mean() * 100 for v in VIS] + [s.mean() * 100]
-        x = np.arange(len(groups)) + (j - 1.5) * w
+        x = np.arange(len(groups)) + (j - (len(RULES) - 1) / 2) * w
+        lo = min(lo, min(vals))
         ax.plot(x, vals, linestyle="none", marker=marks[key], markersize=6, color=col, markeredgecolor="white",
                 markeredgewidth=0.8, label=name, zorder=3)
         for xi, v in zip(x, vals):
@@ -46,16 +51,17 @@ def success_by_vis():
     ax.set_xticks(np.arange(len(groups)), groups)
     ax.set_xlabel("Visible length of the flange", color=MUTED)
     ax.set_ylabel("Success after 1 touch (%)")
-    ax.set_ylim(70, 101); ax.set_yticks([70, 80, 90, 100])
+    y0 = int(np.floor((lo - 6) / 10) * 10)
+    ax.set_ylim(y0, 101); ax.set_yticks(range(y0, 101, 10))
     ax.grid(axis="y", color=GRID, linewidth=0.6, zorder=0)
-    ax.legend(loc="lower center", bbox_to_anchor=(0.5, 1.0), ncol=4, fontsize=6.5, frameon=False, handletextpad=0.3, columnspacing=1.0)
+    ax.legend(loc="lower center", bbox_to_anchor=(0.5, 1.0), ncol=3, fontsize=6.5, frameon=False, handletextpad=0.3, columnspacing=1.0)
     fig.tight_layout(pad=0.3)
     fig.savefig(os.path.join(OUT, "success_by_vis.pdf"))
     print("success_by_vis.pdf", len(ids), "layouts")
 
 
 def calibration():
-    R = load("results/branch_[0-9].jsonl")
+    R = load(f"{RES}/branch_[0-9].jsonl")
     P = np.array([s["p"] for r in R for s in r["steps"]]); S = np.array([s["success"] for r in R for s in r["steps"]], float)
     edges = [0, .6, .7, .8, .9, .95, 1.0001]
     fig, ax = plt.subplots(figsize=(3.45, 2.2))
@@ -65,7 +71,7 @@ def calibration():
         m = (P >= lo) & (P < hi)
         if m.sum():
             xs.append(P[m].mean()); ys.append(S[m].mean()); ns.append(int(m.sum()))
-    ax.plot(xs, ys, color="#2a78d6", linewidth=2, marker="o", markersize=5, zorder=3, label="Ours (600 grasps)")
+    ax.plot(xs, ys, color="#2a78d6", linewidth=2, marker="o", markersize=5, zorder=3, label=f"Ours ({len(P)} grasps)")
     for x, y, n in zip(xs, ys, ns):
         ax.annotate(f"n={n}", (x, y), textcoords="offset points", xytext=(-4, 6), ha="right", fontsize=6, color=MUTED)
     brier = float(np.mean((P - S) ** 2))

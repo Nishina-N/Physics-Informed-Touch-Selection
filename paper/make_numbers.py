@@ -26,8 +26,9 @@ def load(pat):
     return [json.loads(l) for f in sorted(glob.glob(os.path.join(ROOT, pat))) for l in open(f)]
 
 
-def frac3(x):                     # percent with one decimal, rounded like a 3-decimal fraction
-    return float(f"{x / 100:.3f}") * 100
+def frac3(x):                     # percent with one decimal, rounded half up (213/240 = 88.75% -> 88.8%)
+    from decimal import Decimal, ROUND_HALF_UP
+    return float(Decimal(repr(round(float(x), 6))).quantize(Decimal("0.1"), ROUND_HALF_UP))
 
 
 def pct(x):
@@ -35,7 +36,8 @@ def pct(x):
 
 
 def sgn(x):
-    return f"{frac3(x):+.1f}".replace("-", "$-$")
+    v = frac3(x)
+    return "0.0" if v == 0 else f"{v:+.1f}".replace("-", "$-$")
 
 
 def fp(p):
