@@ -79,11 +79,11 @@ where $(x_f,y)$ is the center of the front face and $\psi$ the yaw (Fig.~\ref{fi
 \label{fig:shapes}
 \end{figure}
 
-\textbf{Observations.} The robot first obtains segmentation and depth from the head camera. A light touch at point $u$ from above returns one of four outcomes,
+\textbf{Observations.} The robot first obtains segmentation and depth from the head camera. A light touch at point $u$ from above then tells only whether the finger came to rest on the body,
 \begin{equation}
-o\in\{\textsc{miss},\ \textsc{body-center},\ \textsc{body-other},\ \textsc{flange}\},
+o\in\{\textsc{hit},\ \textsc{no-hit}\}.
 \end{equation}
-where \textsc{body-center} means the fingertip center hit the body and \textsc{body-other} means another part of the finger (mostly the finger pad) hit it. In the simulator the outcome is read from the contacted geometry and the contact point on the finger. On hardware, the fingertip height at contact separates them (Appendix~\ref{app:sensing}): the body top is 16\,mm above the flange; at a \textsc{body-center} contact the fingertip is at the body top, while at a \textsc{body-other} contact the pad rests on a body edge and the fingertip hangs 2--18\,mm lower. \textsc{flange} and \textsc{miss} differ by only about 2\,mm in fingertip height, but with our shape ranges they never occur at the same touch point (a flange contact needs $a<\ell_f-11\,\text{mm}\le19$\,mm and a miss along the axis needs $a>\ell_f+\ell_b+12\,\text{mm}\ge34$\,mm), so they need not be told apart. Sec.~\ref{sec:obsres} tests coarser outcomes.
+\textsc{no-hit} covers both landing on the low flange and reaching the table. In the simulator the outcome is read from the contacted geometry. On hardware, the fingertip height where the descent stops separates them (Appendix~\ref{app:sensing}): the body top is 16\,mm above the flange, and at the touch points where the flange can be hit, a body contact stops the fingertip at least 7\,mm above the table against 3.4\,mm on the flange. Near the far end of the body, where the finger pad can rest on the back edge, the margin to a table contact shrinks to about 1\,mm. Sec.~\ref{sec:obsres} also tests richer outcomes that tell which part of the finger touched (fingertip center or pad) and whether the flange was hit.
 
 \textbf{Grasp and success.} A grasp moves the hand under the board above the grasp point $g$, pinches with the middle finger and thumb, pulls the part out, and lifts it. Success $S=1$ means the part is at least 4\,cm above its initial height after a 2\,s hold. Success depends on $\theta$, $g$, and unobserved physics $\xi$ (friction, mass, finger-control gain).
 
@@ -115,7 +115,11 @@ g^*(b)&=\arg\max_{g\in G} P(S{=}1\mid g,b),
 where $G$ are points every 1\,mm along the mean part axis.
 
 \subsection{Touch observation model and update}\label{sec:obs}
-Let $a$ be the axial and $c$ the lateral coordinate of $u$ for candidate $\theta$. The outcome depends on the distances to the body front edge $a-\ell_f$ and back edge $a-\ell_f-\ell_b$: up to $-11$\,mm in front of the front edge the finger lands on the flange; from $-11$ to $-3$\,mm the finger pad hits the body; from $-3$\,mm to 2\,mm past the back edge the fingertip center hits the body; from 2 to 12\,mm past the back edge the pad hits again; beyond that the touch misses. Nothing is hit if $|c|>W/2+3$\,mm. These boundaries were measured in preliminary trials; each is smoothed with a 1\,mm sigmoid, and the outcome probabilities are mixed with a uniform distribution with weight $\epsilon=0.02$ so that no outcome has zero probability. After a touch, particles are reweighted by $P(o\mid u,\theta_i)$, resampled, and jittered.
+Let $a$ be the axial and $c$ the lateral coordinate of $u$ for candidate $\theta$. The finger is wider than a point: its pad reaches the body from 11\,mm in front of the body front edge to 12\,mm past the back edge. Hence \textsc{hit} occurs for
+\begin{equation}
+\ell_f-11\,\text{mm}\le a<\ell_f+\ell_b+12\,\text{mm}\quad\text{and}\quad |c|\le W/2+3\,\text{mm},
+\end{equation}
+and \textsc{no-hit} otherwise. These boundaries were measured in preliminary trials; each is smoothed with a 1\,mm sigmoid, and the outcome probabilities are mixed with a uniform distribution with weight $\epsilon=0.02$ so that no outcome has zero probability. After a touch, particles are reweighted by $P(o\mid u,\theta_i)$, resampled, and jittered. For the richer outcomes of Sec.~\ref{sec:obsres}, the same boundaries are split further (Appendix~\ref{app:obs4}).
 
 \subsection{Touch selection}\label{sec:touchsel}
 For each candidate touch $u$, we compute the probability of each outcome and the best success after updating with that outcome, and pick
@@ -128,7 +132,7 @@ where $U$ are points every 3\,mm along the mean axis and $b_{u,o}$ is the belief
 \textbf{Baselines.} \Unc{} (maximum shape uncertainty) touches where $p(u)(1-p(u))$ is largest, with $p(u)$ the fraction of particles whose body lies under $u$; this is the occupancy-variance criterion of Act-VH~\cite{rustler2022actvh} applied to our problem. \Rand{} chooses uniformly from $U$. \Geom{} uses the same lookahead (\ref{eq:voi}) and the same grasp choice, but replaces $f_\phi$ by a model of three thresholds: success if $g$ lies at least 3.5\,mm behind the body front edge, 2.5\,mm before the back edge, and within 5\,mm laterally. The thresholds were set before this work from a few dozen preliminary grasps in the same simulator (stepping the grasp point by 1.5\,mm near the edges) plus a small margin. \Fix{} keeps the network and the lookahead but fixes $\ell_f$ and $\ell_b$ to the middle of their ranges (20\,mm and 16\,mm) and estimates only the pose, both when matching the camera image and after each touch; the depth-based body search of Sec.~\ref{sec:init} is skipped because it estimates the shape. \Fix{} mirrors methods that assume a known object model and disambiguate its pose, such as DA-GRD~\cite{wang2026dagrd}. The rule (\ref{eq:voi}) itself needs only a per-candidate success model and is unchanged.
 
 \subsection{Touch motion}\label{sec:touchmotion}
-A touch stops at about 10\,g so as not to move the part. With the wrist in the grasping orientation, the thumb is raised, and the middle fingertip descends from 1\,cm above the body top in 1\,mm steps until the contact force exceeds 0.1\,N. Reaching the table without touching the part is a miss. Outcomes are separated by whether the contact lies within 4\,mm of the fingertip center and by the contacted geometry (body or flange); on hardware we expect to use the contact location of a pressure sensor and the fingertip height at contact. After a touch, the fingertip returns to its start height and the arm stays under the board, moving horizontally to the next touch or grasp point.
+A touch stops at about 10\,g so as not to move the part. With the wrist in the grasping orientation, the thumb is raised, and the middle fingertip descends from 1\,cm above the body top in 1\,mm steps until the contact force exceeds 0.1\,N. The outcome is \textsc{hit} if the finger stopped on the body, and \textsc{no-hit} if it stopped on the flange or reached the table. After a touch, the fingertip returns to its start height and the arm stays under the board, moving horizontally to the next touch or grasp point.
 
 \section{Experimental Setup}\label{sec:setup}
 
