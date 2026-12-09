@@ -132,3 +132,47 @@ def rules_table():
 
 if __name__ == "__main__":
     rules_table()
+
+
+def obs_table():
+    """Coarser touch outcomes (results/tselobs3voiunc_*, tselobs2voiunc_*): table and macros (paper/table_obs.tex, numbers_obs.tex)."""
+    sign = lambda x: f"{float(f'{x / 100:.3f}') * 100:+.1f}".replace("-", "$-$")
+    base = {}
+    for r in load("results/tsel_*.jsonl"):
+        base.setdefault(r["i"], {})[r["rule"]] = r
+    sets = {"4": base}
+    for m in ("3", "2"):
+        d = {}
+        for r in load(f"results/tselobs{m}voiunc_*.jsonl"):
+            d.setdefault(r["i"], {})[r["rule"]] = r
+        sets[m] = d
+    ids = sorted(i for i in base if all(i in sets[m] and {"voi", "unc"} <= set(sets[m][i]) for m in ("3", "2")))
+    S = lambda m, ru, k: np.array([sets[m][i][ru]["steps"][k]["success"] for i in ids], float)
+    label = {"4": "4: miss / body-center / body-other / flange", "3": "3: miss / body / flange", "2": "2: body / no body"}
+    rows, mac = [], []
+    for m in ("4", "3", "2"):
+        dm, dlo, dhi, w, l, p = paired(S(m, "voi", 0), S(m, "unc", 0), np.random.default_rng(0))
+        rows.append(f"{label[m]} & {S(m, 'voi', 0).mean() * 100:.1f}\\% & {S(m, 'voi', 1).mean() * 100:.1f}\\% & "
+                    f"{S(m, 'unc', 0).mean() * 100:.1f}\\% & {S(m, 'unc', 1).mean() * 100:.1f}\\% & {sign(dm)} [{sign(dlo)}, {sign(dhi)}] \\\\")
+        name = {"4": "Four", "3": "Three", "2": "Two"}[m]
+        mac += [f"\\newcommand{{\\Obs{name}Ours}}{{{S(m, 'voi', 0).mean() * 100:.1f}\\%}}",
+                f"\\newcommand{{\\Obs{name}OursTwo}}{{{S(m, 'voi', 1).mean() * 100:.1f}\\%}}",
+                f"\\newcommand{{\\Obs{name}Unc}}{{{S(m, 'unc', 0).mean() * 100:.1f}\\%}}",
+                f"\\newcommand{{\\Obs{name}UncTwo}}{{{S(m, 'unc', 1).mean() * 100:.1f}\\%}}",
+                f"\\newcommand{{\\Obs{name}Gap}}{{{sign(dm)} points (95\\% CI [{sign(dlo)}, {sign(dhi)}]; {w} vs.\\ {l}; ${fmt_p(p)}$)}}"]
+    for ru, nm in (("voi", "Ours"), ("unc", "Unc")):
+        for k, kn in ((0, ""), (1, "Two")):
+            dm, dlo, dhi, w, l, p = paired(S("4", ru, k), S("3", ru, k), np.random.default_rng(0))
+            mac.append(f"\\newcommand{{\\ObsLoss{nm}{kn}}}{{{sign(dm)} points (95\\% CI [{sign(dlo)}, {sign(dhi)}]; ${fmt_p(p)}$)}}")
+    tab = ("\\begin{table}[t]\n\\caption{Coarser touch outcomes, in both the simulated observation and the belief update "
+           f"({len(ids)} paired layouts). Success after one and two touches; last column: \\Ours{{}} minus \\Unc{{}} after one touch.}}\n"
+           "\\label{tab:obs}\n\\centering\n\\footnotesize\n\\setlength{\\tabcolsep}{3pt}\n\\begin{tabular}{@{}p{0.28\\linewidth}ccccl@{}}\n\\toprule\n"
+           "Outcomes & \\multicolumn{2}{c}{\\Ours} & \\multicolumn{2}{c}{\\Unc} & Difference \\\\\n & 1 & 2 & 1 & 2 & (1 touch) \\\\\n\\midrule\n"
+           + "\n".join(rows) + "\n\\bottomrule\n\\end{tabular}\n\\end{table}\n")
+    open(os.path.join(ROOT, "paper", "table_obs.tex"), "w").write(tab)
+    open(os.path.join(ROOT, "paper", "numbers_obs.tex"), "w").write("\n".join(mac) + "\n")
+    print(tab); print("\n".join(mac))
+
+
+if __name__ == "__main__":
+    obs_table()

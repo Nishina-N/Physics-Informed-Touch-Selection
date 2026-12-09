@@ -18,6 +18,28 @@
 
 \textbf{Touch observation boundaries.} With $d_f=a-\ell_f$ and $d_b=a-\ell_f-\ell_b$: \textsc{flange} for $a\ge0$ and $d_f<-11$\,mm; \textsc{body-other} for $-11\le d_f<-3$\,mm; \textsc{body-center} for $d_f\ge-3$\,mm and $d_b<2$\,mm; \textsc{body-other} for $2\le d_b<12$\,mm; \textsc{miss} otherwise or when the lateral offset exceeds $W/2+3$\,mm. In the simulator, \textsc{body-center} is a body contact within 4\,mm of the fingertip center, and a touch stops at 0.1\,N.
 
+\section{Telling the touch outcomes apart}\label{app:sensing}
+Table~\ref{tab:sweep} touches a part of known shape (flange 20\,mm, body 16\,mm, $v=15$\,mm) every 2\,mm along its axis (\texttt{tools/touch\_sweep.py}, \texttt{results/touch\_sweep.jsonl}). The contact height separates the body (about 20\,mm) from the flange (about 4\,mm). Among body contacts, the fingertip height separates \textsc{body-center} (fingertip at the body top, 18.5--19.6\,mm) from \textsc{body-other} (pad on a body edge, fingertip hanging at 2.3--17.5\,mm); near the boundaries the two differ by only about 1\,mm. \textsc{flange} and \textsc{miss} differ by about 2\,mm in fingertip height, but cannot occur at the same touch point for our shape ranges (Sec.~\ref{sec:obsres}).
+
+\begin{table}[h]
+\caption{Touch outcome, contact height, and fingertip height at contact (or at the floor for a miss) along the part axis}
+\label{tab:sweep}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}p{0.34\linewidth}lcc@{}}
+\toprule
+Touch position & Outcome & Contact & Fingertip \\
+\midrule
+0--6\,mm from the front face & \textsc{flange} & 3.7--3.8\,mm & 3.4\,mm \\
+12--6\,mm before the body front edge & \textsc{body-other} & 19.6--19.9\,mm & 7.5--17.5\,mm \\
+4\,mm before front edge to 2\,mm past back edge & \textsc{body-center} & 19.7--19.8\,mm & 18.5--19.6\,mm \\
+4--14\,mm past the back edge & \textsc{body-other} & 19.7--19.9\,mm & 16.5--2.3\,mm \\
+16\,mm or more past the back edge & \textsc{miss} & --- & 1.3\,mm \\
+\bottomrule
+\end{tabular}
+\end{table}
+
 \section{Results with the initial arm motion}\label{app:v1}
 The initial implementation retracted the arm out from under the board after every touch, re-inserted it, and returned the thumb to the grasping posture immediately. With that motion, success after one touch was 95.8\% (\Ours), 90.0\% (\Unc), and 88.3\% (\Rand); the paired gain over \Unc{} was +5.8 points [+1.7, +9.6] ($p=0.007$). In the touch-count experiment, no touch gave 72.5\% and one touch 95.8\%. Both sets of raw results are in the repository (\texttt{results/v1\_retract/}). In a separate timing run on 20 layouts (not stored), the initial motion took a median of 17.7\,s with one touch and 24.3\,s with two, against 15.2\,s and 17.7\,s for the motion used in the paper.
 
@@ -75,6 +97,8 @@ TSEL_RULES=geom uv run python run_touchsel.py \
   0 2 240 predictor.pkl
 TSEL_RULES=fixshape uv run python run_touchsel.py \
   0 2 240 predictor.pkl
+OBS_MODE=3 TSEL_RULES=voi,unc uv run python \
+  run_touchsel.py 0 2 240 predictor.pkl
 uv run python run_branch.py 0 2 120 predictor.pkl
 \end{verbatim}
 \end{footnotesize}
