@@ -3,6 +3,7 @@
 粒子の状態：(手前の面のx, 中心のy, yaw, フランジの長さ fl, 本体の長さ L)。
 部品の軸に沿った座標 a（手前の面から奥へ[m]）で考える。本体は a∈[fl, fl+L]。
 """
+import os
 import numpy as np
 
 # 触る観測（予備実験：本体の手前の縁を基準にした奥行き u、奥の縁を基準にした v）
@@ -46,6 +47,27 @@ def touch_lik(parts, x, y, obs):
     return EPS / 4 + (1 - EPS) * p[obs]
 
 
+# 観測の粒度（実機で見分けられる区別だけを使う場合の比較用。環境変数 OBS_MODE）
+#   4：外れ／指先の中央で本体／それ以外で本体／フランジ（既定）
+#   3：外れ／本体／フランジ（指先の中央とそれ以外をまとめる）
+#   2：本体に当たらなかった／本体に当たった（外れとフランジもまとめる）
+OBS_MODE = os.environ.get("OBS_MODE", "4")
+GROUPS = {"4": [[MISS], [CENTER], [OTHER], [FLANGE]],
+          "3": [[MISS], [CENTER, OTHER], [FLANGE]],
+          "2": [[MISS, FLANGE], [CENTER, OTHER]]}[OBS_MODE]
+
+
+def group_of(obs):
+    """シミュレーションの観測（0〜3）を、今の粒度での観測の番号にする。"""
+    return next(k for k, g in enumerate(GROUPS) if obs in g)
+
+
+def obs_lik(parts, x, y, k):
+    """今の粒度での観測 k が得られる確率を粒子ごとに返す（4通りのときは touch_lik と同じ値）。"""
+    p = sum((touch_lik(parts, x, y, o) - EPS / 4) / (1 - EPS) for o in GROUPS[k])
+    return EPS / len(GROUPS) + (1 - EPS) * p
+
+
 def grasp_prob(parts, x, y):
     """挟む点 (x,y) で掴める確率（粒子の平均）。予測器ができるまでの幾何の代わり。"""
     a, b = axial(parts, x, y)
@@ -67,8 +89,8 @@ def axis_points(parts, step=0.001, lo=0.0, hi=0.055):
 
 
 def update(parts, x, y, obs, rng):
-    """触った結果で重みを付けて再標本化する。"""
-    w = touch_lik(parts, x, y, obs); w = w / w.sum()
+    """触った結果（シミュレーションの観測 0〜3）で重みを付けて再標本化する。OBS_MODE の粒度に丸めてから使う。"""
+    w = obs_lik(parts, x, y, group_of(obs)); w = w / w.sum()
     idx = rng.choice(len(parts), len(parts), p=w)
     out = parts[idx] + rng.normal(0, [0.0003, 0.0003, np.radians(0.5), 0.0003, 0.0003], parts.shape)
     return out
@@ -134,8 +156,8 @@ def choose_touch_m(parts, grasp_cands, touch_cands):
     best = (-1.0, None)
     for x, y in touch_cands:
         ev = 0.0
-        for o in (MISS, CENTER, OTHER, FLANGE):
-            lk = touch_lik(parts, x, y, o); s = lk.sum()
+        for o in range(len(GROUPS)):
+            lk = obs_lik(parts, x, y, o); s = lk.sum()
             if s / len(parts) < 1e-6:
                 continue
             ev += (s / len(parts)) * float(((lk / s) @ Pm).max())
