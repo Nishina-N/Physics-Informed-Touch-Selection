@@ -9,8 +9,8 @@
 使い方: python3 run_touchsel.py k n N predictor.pkl → results/tsel_k.jsonl（voi・unc・rand）
         TSEL_RULES=geom python3 run_touchsel.py k n N predictor.pkl → results/tselgeom_k.jsonl
         TSEL_RULES=fixshape python3 run_touchsel.py k n N predictor.pkl → results/tselfixshape_k.jsonl
-        OBS_MODE=3 TSEL_RULES=voi,unc python3 run_touchsel.py k n N predictor.pkl → results/tselobs3voiunc_k.jsonl
-        （OBS_MODE：触った結果を 3通り＝外れ／本体／フランジ、2通り＝本体に当たった／当たらなかった、にまとめる）
+        OBS_MODE=2 RESULTS_DIR=results/obs2 python3 run_touchsel.py k n N predictor.pkl → results/obs2/tsel_k.jsonl
+        （OBS_MODE：触った結果を 3通り＝外れ／本体／フランジ、2通り＝本体に当たった／当たらなかった、にまとめる。論文の主な設定は 2）
 """
 import sys, gc, json, os, time
 import numpy as np
@@ -84,9 +84,8 @@ if __name__ == "__main__":
     k, n, N, pred = int(sys.argv[1]), int(sys.argv[2]), int(sys.argv[3]), sys.argv[4]
     out_dir = os.environ.get("RESULTS_DIR", "results")             # 結果の置き場所（既定 results）
     os.makedirs(out_dir, exist_ok=True)
-    tag = "tsel" if RULES == ("voi", "unc", "rand") else "tsel" + "".join(RULES)
-    if F.OBS_MODE != "4":                               # 観測の粒度を落とした比較（OBS_MODE=3 または 2）
-        tag = f"tselobs{F.OBS_MODE}" + "".join(RULES)
+    tag = "tsel" if set(RULES) <= {"voi", "unc", "rand"} else "tsel" + "".join(RULES)   # 3規則は同じファイル名にまとめる
+    # 観測の粒度（OBS_MODE）を変えるときは、RESULTS_DIR を分ける（例：OBS_MODE=2 RESULTS_DIR=results/obs2）
     fn = f"{out_dir}/{tag}_{k}.jsonl"
     done = {(json.loads(l)["i"], json.loads(l)["rule"]) for l in open(fn)} if os.path.exists(fn) else set()
     out = open(fn, "a")
