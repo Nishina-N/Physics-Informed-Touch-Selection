@@ -326,6 +326,27 @@ def spread_rule():
     open(os.path.join(ROOT, "paper", "table_stop_ja.tex"), "w").write(ja)
 
 
+def vlm_point():
+    """Grasp points chosen by SmolVLM (no training) on the 120 trials of the VLM comparison, against the learned predictor."""
+    T = {(r["i"], r["slot"]): r for r in load("results/vlmpoint_[0-9].jsonl")}
+    C = {(r["i"], r["slot"]): r for r in load("results/height/vlmcmp_[0-9].jsonl")}
+    if not T or not C:
+        return
+    keys = sorted(T)
+    mac("VlmPtN", len(keys))
+    files = {"SmallBasic": "vlmpoint_answers.jsonl", "LargeBasic": "vlmpoint_answers_SmolVLM-Instruct.jsonl",
+             "SmallInformed": "vlmpoint_answers_SmolVLM-500M-Instruct_informed.jsonl", "LargeInformed": "vlmpoint_answers_SmolVLM-Instruct_informed.jsonl"}
+    S = {}
+    for k, f in files.items():
+        A = {tuple(int(x) for x in r["img"][:-4].split("_")): r["letter"] for r in load(f"results/{f}")}
+        S[k] = np.array([T[q]["success"]["ABCDEF".index(A[q])] if A.get(q) in tuple("ABCDEF") else False for q in keys], float)
+        mac(f"VlmPt{k}", pct(S[k].mean() * 100))
+    for j, L in enumerate("ABCDEF"):
+        mac(f"VlmPtAlways{L}", f"{np.mean([T[q]['success'][j] for q in keys]) * 100:.0f}\\%")
+    pred = np.array([C[q]["notouch"]["success"] for q in keys], float)
+    mac("VlmPtPredVsLarge", full(paired(pred, S["LargeInformed"])))
+
+
 if __name__ == "__main__":
     for s in ("Main", "Rich"):
         by, ids, rules = touch_rules(s)
@@ -335,6 +356,7 @@ if __name__ == "__main__":
         vlm(s)
     obs_table()
     spread_rule()
+    vlm_point()
     # Japanese copies of the paired-difference macros (\\XxxJa), for main_ja.tex
     pat = re.compile(r"^\\newcommand\{\\(\w+)\}\{(.+) points \(95\\% CI \[(.+)\]; discordant (\d+) vs\.\\ (\d+); McNemar (.+)\)\}$")
     for line in list(MAC):

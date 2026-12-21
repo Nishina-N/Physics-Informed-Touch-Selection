@@ -41,6 +41,30 @@ Touch position & Outcome & Contact & Fingertip \\
 \end{tabular}
 \end{table}
 
+\section{Choosing the grasp point with a vision-language model}\label{app:vlm}
+We asked SmolVLM~\cite{marafioti2025smolvlm} to choose the grasp point, without any training. We used 60 layouts with two parts each, 120 trials in all. The two parts differ in color and hidden size and lie 10\,cm apart under the board. Hidden sizes are drawn from the predictor's training ranges, and other settings are as in Sec.~\ref{sec:setup}. Which part to grasp is given. All conditions start from the same observation, using branching. Six candidate points A--F are drawn on the head-camera image, 8 to 48\,mm behind the estimated front face, every 8\,mm. The model answers with one letter.
+
+\begin{table}[h]
+\caption{Choosing the grasp point (\VlmPtN{} trials)}
+\label{tab:vlm}
+\centering
+\small
+\begin{tabular}{@{}lc@{}}
+\toprule
+Grasp point chosen by & Success \\
+\midrule
+SmolVLM-500M, no part knowledge & \VlmPtSmallBasic \\
+SmolVLM-2.2B, no part knowledge & \VlmPtLargeBasic \\
+SmolVLM-500M, length ranges given in text & \VlmPtSmallInformed \\
+SmolVLM-2.2B, length ranges given in text & \VlmPtLargeInformed \\
+Learned predictor, no touch & \MainVlmNoTouch \\
+Ours, one hit/no-hit touch & \MainVlmTouch \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Without knowledge of the part, SmolVLM-500M answered only A or F, and SmolVLM-2.2B only F. Almost no part was lifted. We then gave the flange and body length ranges, the candidate distances, and the required margin in text. The models then chose middle points. But SmolVLM-2.2B answered only C or D. This is about as good as always choosing C (\VlmPtAlwaysC) or D (\VlmPtAlwaysD). The learned predictor uses the same camera estimate. The predictor minus SmolVLM-2.2B was \VlmPtPredVsLarge. One hit/no-hit touch raised success further; compared with the predictor without touching, the difference was \MainVlmDiff. At $v=10$\,mm, success rose from \MainVlmTenNoTouch{} to \MainVlmTenTouch. Both prompts are given word for word in \texttt{run\_vlm\_point.py}.
+
 \section{Reproduction}\label{app:repro}
 Code, the trained predictor, all raw results, and videos are at \url{https://github.com/Nishina-N/Physics-Informed-Touch-Selection}. The environment is Python 3.11 with MuJoCo 3.14, mink 1.3, and scikit-learn 1.8.0 (locked in \texttt{uv.lock}).
 \begin{footnotesize}
@@ -65,6 +89,8 @@ for R in voi,unc,rand geom fixshape; do
     0 2 240 predictor.pkl; done
 uv run python run_branch.py 0 2 120 predictor.pkl
 uv run python tools/camera_accuracy.py 0 240
+uv run python run_vlm_compare.py 0 2 60
+# SmolVLM answers need a GPU: run_vlm_point.py
 # new layouts 240-359 for the stopping rule
 RESULTS_DIR=results/height_holdout \
   LAYOUT_START=240 uv run python \
