@@ -43,11 +43,12 @@ def trial(i, slot):
     gc_ = F.axis_points(est); tc = F.axis_points(est, step=0.003)
     tx, ty = F.choose_touch_m(est, gc_, tc)[0]                              # B：voi で1回触る
     r = s.touch([tx, ty])
-    est = F.update(est, tx, ty, r["obs"], rng)
+    obs = F.sensed(r, (8000 + i, slot))
+    est = F.update(est, tx, ty, obs, rng)
     (gx, gy), p1 = F.best_grasp_m(est, F.axis_points(est))
     b = RB.branch_grasp(s, [gx, gy, ztab + RB.W / 2])
     out = dict(i=i, slot=slot, vis=lay["vis"] * 1000, size_mm=[sizes[slot][0] * 1000, sizes[slot][1] * 1000],
-               body_seen=seen, notouch=dict(success=a["success"], p=p0), touch=dict(success=b["success"], p=p1, obs=r["obs"]))
+               body_seen=seen, notouch=dict(success=a["success"], p=p0), touch=dict(success=b["success"], p=p1, obs=r["obs"], obs_used=obs, tip_z_mm=r["tip_z_mm"]))
     del s; gc.collect()
     return out
 

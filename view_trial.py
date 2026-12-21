@@ -15,7 +15,7 @@ results/tsel_*.jsonl の同じ配置・同じ規則・同じ回数の成否と�
   配置を探す  : uv run python view_trial.py --list
                 （1回触った時点で voi が成功し unc が失敗した配置の一覧）
 """
-import argparse, glob, json, time
+import argparse, glob, json, os, time
 import numpy as np
 import shelf as S                 # build_scene 経由で描画の設定を先に決める
 import mujoco
@@ -31,7 +31,7 @@ FPS = 30
 
 def saved_results():
     by = {}
-    for f in glob.glob("results/tsel_*.jsonl"):
+    for f in glob.glob(os.environ.get("RESULTS_DIR", "results") + "/tsel_*.jsonl"):
         for l in open(f):
             r = json.loads(l); by.setdefault(r["i"], {})[r["rule"]] = r
     return by
@@ -221,8 +221,8 @@ def run(i, rule, n_touch, video=None, speed=1.0, board_alpha=0.75, close=False, 
         tx, ty = T.choose(rule, est, gc_, tc, rr)
         sh.update(touch=(tx, ty), text=f"{head}\ntouch {k}/{n_touch}: moving to the red point")
         r = s.touch([tx, ty])
-        est = F.update(est, tx, ty, r["obs"], rng)
-        sh.update(est=est, text=f"{head}\ntouch {k}/{n_touch}: {OBS_NAME[r['obs']]}   "
+        est = F.update(est, tx, ty, F.sensed(r, (7000 + i, k)), rng)
+        sh.update(est=est, text=f"{head}\ntouch {k}/{n_touch}: {OBS_NAME[r['obs']] if F.OBS_HEIGHT is None else f"tip stopped at {r['tip_z_mm']:.1f} mm: " + ('hit' if F.sensed(r, (7000 + i, k)) else 'no hit')}   "
                                 f"body front spread (sd) {sd(est):.1f} mm")
     (gx, gy), p = F.best_grasp_m(est, F.axis_points(est))
     sh.update(grasp=(gx, gy), text=f"{head}\ngrasp at the blue point   predicted success {p:.2f}")

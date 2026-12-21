@@ -57,6 +57,21 @@ GROUPS = {"4": [[MISS], [CENTER], [OTHER], [FLANGE]],
           "2": [[MISS, FLANGE], [CENTER, OTHER]]}[OBS_MODE]
 
 
+# 当たり／外れを指先が止まった高さで決める（実機の判定。OBS_MODE=2 と一緒に使う）
+#   OBS_HEIGHT=閾値[mm]（指先が机からこの高さ以上で止まれば本体に当たり）、OBS_NOISE=高さの読み違いの標準偏差[mm]
+OBS_HEIGHT = float(os.environ["OBS_HEIGHT"]) if os.environ.get("OBS_HEIGHT") else None
+OBS_NOISE = float(os.environ.get("OBS_NOISE", "0"))
+
+
+def sensed(r, seed):
+    """触った結果 r（shelf.touch の戻り値）から、推定に渡す観測を返す。OBS_HEIGHT があれば指先の高さで判定する。
+    seed：読み違いの乱数の種（配置と回ごとに決め、規則によらず同じにする）"""
+    if OBS_HEIGHT is None:
+        return r["obs"]
+    z = r["tip_z_mm"] + np.random.default_rng(seed).normal(0, OBS_NOISE)
+    return CENTER if z >= OBS_HEIGHT else MISS       # OBS_MODE=2 では「本体に当たり」と「外れ」になる
+
+
 def group_of(obs):
     """シミュレーションの観測（0〜3）を、今の粒度での観測の番号にする。"""
     return next(k for k, g in enumerate(GROUPS) if obs in g)

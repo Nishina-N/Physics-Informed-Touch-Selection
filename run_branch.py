@@ -80,8 +80,9 @@ def trial(i, pred=None):
         if k < MAX_TOUCH:
             (tx, ty), ev = F.choose_touch_m(est, gc_, F.axis_points(est, step=0.003))
             r = s.touch([tx, ty])
-            est = F.update(est, tx, ty, r["obs"], rng)
-            step.update(touch_rel_mm=float((tx - front[0]) * 1000), obs=r["obs"], ev=ev, touch_moved_mm=r["moved_mm"],
+            obs = F.sensed(r, (7000 + i, k + 1))
+            est = F.update(est, tx, ty, obs, rng)
+            step.update(touch_rel_mm=float((tx - front[0]) * 1000), obs=r["obs"], obs_used=obs, tip_z_mm=r["tip_z_mm"], ev=ev, touch_moved_mm=r["moved_mm"],
                         touch_moved_total_mm=r["moved_total_mm"])
         steps.append(step)
     out = dict(i=i, **{k: (v * 1000 if k in ("vis", "fl", "L", "dy") else v) for k, v in lay.items()},
