@@ -4,6 +4,8 @@
   rand: 候補から一様に選ぶ
   geom: voi と同じ先読みだが、成功確率に学習した予測器を使わず、幾何の規則（本体の縁から余裕の内側なら成功）を使う。
         触る点も掴む点もこの規則で選ぶ（簡単な見積もりと細かい見積もりの比較）
+  geomtouch: 触る点だけ幾何の規則で選び、掴む点は予測器で選ぶ（geom と voi の差がどちらから来るかの切り分け）
+  geomgrasp: 触る点は予測器で選び、掴む点だけ幾何の規則で選ぶ（同上の逆の組み合わせ）
   fixshape: voi と同じ先読みと予測器だが、形（フランジと本体の長さ）は範囲の中央の値に決め打ちし、位置と向きだけを
         推定・更新する（DA-GRD のように形を既知とする条件。隠れた形を推定することの価値を見る比較）
 使い方: python3 run_touchsel.py k n N predictor.pkl → results/tsel_k.jsonl（voi・unc・rand）
@@ -32,7 +34,7 @@ def occupancy(parts, x, y):
 
 
 def choose(rule, est, gc_, tc, rng):
-    if rule in ("voi", "geom", "fixshape"):                     # geom は予測器を読み込まないので、幾何の規則で同じ先読みをする
+    if rule in ("voi", "geom", "fixshape", "geomtouch", "geomgrasp"):                     # geom は予測器を読み込まないので、幾何の規則で同じ先読みをする
         return F.choose_touch_m(est, gc_, tc)[0]
     if rule == "unc":
         v = [occupancy(est, x, y) for x, y in tc]
@@ -49,6 +51,9 @@ def trial(i, rule, pred):
         F._PRED = None                                # 成功確率は幾何の規則（partfilter.prob_matrix）
     else:
         F.use_predictor(pred, s.front_x)
+    net = F._PRED
+    touch_model = None if rule in ("geom", "geomtouch") else net     # 触る点・掴む点のそれぞれで使う成功確率（None=幾何の規則）
+    grasp_model = None if rule in ("geom", "geomgrasp") else net
     m, d = s.m, s.d
     cam, dep, cm, tm, occl = P.observe(m, d, s.cube, rng)
     _, ztab = P.estimate_size(cam, dep, cm, tm)
@@ -64,12 +69,14 @@ def trial(i, rule, pred):
     steps = []
     for k in range(1, N_TOUCH + 1):
         gc_ = F.axis_points(est); tc = F.axis_points(est, step=0.003)
+        F._PRED = touch_model
         tx, ty = choose(rule, est, gc_, tc, rr)
         r = s.touch([tx, ty])
         obs = F.sensed(r, (7000 + i, k))              # OBS_HEIGHT があれば指先の高さで当たり／外れを決める
         est = F.update(est, tx, ty, obs, rng)
         if rule == "fixshape":                        # 更新で加わる長さのゆらぎも戻す
             est[:, 3], est[:, 4] = FIX_SHAPE
+        F._PRED = grasp_model
         (gx, gy), p = F.best_grasp_m(est, F.axis_points(est))
         res = RB.branch_grasp(s, [gx, gy, ztab + RB.W / 2])
         steps.append(dict(k=k, touch_rel_mm=float((tx - front[0]) * 1000), obs=r["obs"], obs_used=obs, tip_z_mm=r["tip_z_mm"], p=p, **res,
