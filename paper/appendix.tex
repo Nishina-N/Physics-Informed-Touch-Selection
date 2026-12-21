@@ -103,8 +103,9 @@ for R in voi,unc,rand geom fixshape; do
 uv run python run_branch.py 0 2 120 predictor.pkl
 uv run python run_vlm_compare.py 0 2 60
 # new layouts 240-359 for the stopping rule
-RESULTS_DIR=results/height_holdout LAYOUT_START=240 \
-  uv run python run_branch.py 0 2 120 predictor.pkl
+RESULTS_DIR=results/height_holdout \
+  LAYOUT_START=240 uv run python \
+  run_branch.py 0 2 120 predictor.pkl
 # reference settings, same commands: OBS_NOISE=0
 # (results/height_nonoise); hit/no-hit from geometry
 # (no OBS_HEIGHT, results/obs2); three and four

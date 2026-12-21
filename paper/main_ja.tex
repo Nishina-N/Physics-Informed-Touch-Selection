@@ -417,8 +417,9 @@ for R in voi,unc,rand geom fixshape; do
 uv run python run_branch.py 0 2 120 predictor.pkl
 uv run python run_vlm_compare.py 0 2 60
 # 止め方の規則を確かめる新しい配置 240〜359
-RESULTS_DIR=results/height_holdout LAYOUT_START=240 \
-  uv run python run_branch.py 0 2 120 predictor.pkl
+RESULTS_DIR=results/height_holdout \
+  LAYOUT_START=240 uv run python \
+  run_branch.py 0 2 120 predictor.pkl
 # 参考の設定も同じコマンド：OBS_NOISE=0
 # （results/height_nonoise）、形状で当たり／外れ
 # （OBS_HEIGHT なし、results/obs2）、3通り・4通り
