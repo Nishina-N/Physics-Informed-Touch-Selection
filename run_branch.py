@@ -76,7 +76,8 @@ def trial(i, pred=None):
         res = branch_grasp(s, [gx, gy, ztab + W / 2])
         a = float(np.cos(yw) * (gx - front[0]) + np.sin(yw) * (gy - front[1]))
         b = float(-np.sin(yw) * (gx - front[0]) + np.cos(yw) * (gy - front[1]))
-        step = dict(k=k, p=p, grasp_a_mm=a * 1000, grasp_b_mm=b * 1000, **res)
+        step = dict(k=k, p=p, grasp_a_mm=a * 1000, grasp_b_mm=b * 1000, **res,
+                    body_front_sd_mm=float((est[:, 0] + est[:, 3]).std() * 1000))   # 本体の手前の縁のばらつき（止め方の規則に使う）
         if k < MAX_TOUCH:
             (tx, ty), ev = F.choose_touch_m(est, gc_, F.axis_points(est, step=0.003))
             r = s.touch([tx, ty])
@@ -101,7 +102,8 @@ if __name__ == "__main__":
     fn = f"{out_dir}/{tag}_{k}.jsonl"
     done = {json.loads(l)["i"] for l in open(fn)} if os.path.exists(fn) else set()
     out = open(fn, "a")
-    for i in range(N):
+    start = int(os.environ.get("LAYOUT_START", "0"))               # 確かめ用に別の配置を使うとき（例：LAYOUT_START=240）
+    for i in range(start, start + N):
         if i % n != k or i in done:
             continue
         out.write(json.dumps(trial(i, pred)) + "\n"); out.flush()
