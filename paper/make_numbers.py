@@ -149,7 +149,7 @@ def rules_table(by, ids):
         diff = "---" if ru == "voi" else ci(paired(S("voi", 0), S(ru, 0)))
         body.append(f"\\{NAME[ru] if ru != 'voi' else 'Ours'}{{}} & {shp} & {crit} & {model} & "
                     f"{pct(S(ru, 0).mean() * 100)} & {pct(S(ru, 1).mean() * 100)} & {diff} \\\\")
-    tab = ("\\begin{table*}[t]\n\\caption{Touch rules with hit/miss outcomes: what each estimates and how it chooses touches, and grasp success "
+    tab = ("\\begin{table*}[t]\n\\caption{Touch rules with hit/no-hit touches: what each estimates and how it chooses touches, and grasp success "
            f"after one and two touches ({len(ids)} paired layouts). The last column is \\Ours{{}} minus the rule after one touch, with a 95\\% bootstrap CI.}}\n"
            "\\label{tab:rules}\n\\centering\n\\small\n\\begin{tabular}{@{}lllllll@{}}\n\\toprule\n"
            "Rule & Hidden shape estimated & Touch criterion & Success model & 1 touch & 2 touches & \\Ours{} $-$ rule \\\\\n\\midrule\n"
@@ -198,7 +198,7 @@ def branch(setting):
         dk = succ[a][1].mean() - succ[b][1].mean()
         mac(f"{P}Diff{a}{b}", f"{ci(t)}, ${fp(t[5])}$, {f'{dk:+.2f}'.replace('-', '$-$')} touches")
         mac(f"{P}Diff{a}{b}Ja", f"{ci(t)}（${fp(t[5])}$、触った回数の差 {f'{dk:+.2f}'.replace('-', '$-$')} 回）")
-    tab = ("\\begin{table}[t]\n\\caption{Number of touches and stopping with hit/miss outcomes (" + str(len(R)) + " layouts)}\n\\label{tab:count}\n"
+    tab = ("\\begin{table}[t]\n\\caption{Number of touches and stopping with hit/no-hit touches (" + str(len(R)) + " layouts)}\n\\label{tab:count}\n"
            "\\centering\n\\small\n\\begin{tabular}{@{}lccc@{}}\n\\toprule\nCondition & Success & Touches & By $v$ = 10/15/20/25\\,mm \\\\\n\\midrule\n"
            + "\n".join(rows) + "\n\\bottomrule\n\\end{tabular}\n\\end{table}\n")
     if setting == "Main":
