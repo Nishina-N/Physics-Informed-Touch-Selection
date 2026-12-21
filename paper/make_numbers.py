@@ -4,9 +4,11 @@ Usage (from the repository root): python paper/make_numbers.py
 Writes paper/numbers.tex (macros), paper/table_rules.tex, paper/table_count.tex, paper/table_obs.tex.
 
 Settings (one folder of results each):
-  Main = results/obs2  touch outcome is only "body hit / not hit" (the paper's main setting)
-  Rich = results       four outcomes (miss / body-center / body-other / flange)
-  Mid  = results/obs3  three outcomes (miss / body / flange); only Ours and MaxUnc
+  Main  = results/height          hit/no-hit read from the fingertip stop height (>= 5.5 mm), 1 mm reading error (main setting)
+  Clean = results/height_nonoise  same without reading error; only Ours and MaxUnc
+  Geo   = results/obs2            hit/no-hit read from the contacted geometry
+  Mid   = results/obs3            three outcomes (miss / body / flange) from geometry; only Ours and MaxUnc
+  Rich  = results                 four outcomes (miss / body-center / body-other / flange) from geometry (reference)
 Statistics: paired differences by layout; 95% bootstrap CI over layouts (3,000 resamples, a fresh
 numpy default_rng(0) for every comparison); McNemar's exact test on discordant layouts.
 """
@@ -16,7 +18,7 @@ from scipy.stats import binomtest
 
 ROOT = os.path.join(os.path.dirname(__file__), "..")
 VIS = (10.0, 15.0, 20.0, 25.0)
-SETTINGS = {"Main": "results/obs2", "Rich": "results", "Mid": "results/obs3"}
+SETTINGS = {"Main": "results/height", "Clean": "results/height_nonoise", "Geo": "results/obs2", "Mid": "results/obs3", "Rich": "results"}
 RULES = ("voi", "unc", "rand", "geom", "fixshape")
 NAME = {"voi": "Ours", "unc": "Unc", "rand": "Rand", "geom": "Geom", "fixshape": "Fix"}
 MAC = []
@@ -216,18 +218,31 @@ def branch(setting):
 
 def obs_table():
     """Same layouts, Ours and MaxUnc, with 2, 3 and 4 touch outcomes."""
-    sets = {s: tsel(s) for s in ("Main", "Mid", "Rich")}
+    order = ("Main", "Clean", "Geo", "Mid", "Rich")
+    sets = {s: tsel(s) for s in order}
     ids = sorted(set.intersection(*[set(i for i, v in sets[s].items() if {"voi", "unc"} <= set(v)) for s in sets]))
     S = lambda s, ru, k: np.array([sets[s][i][ru]["steps"][k]["success"] for i in ids], float)
-    label = {"Main": "2: body / no body (main)", "Mid": "3: miss / body / flange", "Rich": "4: miss / body-center / body-other / flange"}
+    label = {"Main": "Hit/no-hit, fingertip height, 1\\,mm reading error (main)", "Clean": "Hit/no-hit, fingertip height, exact",
+             "Geo": "Hit/no-hit, contacted geometry", "Mid": "3: miss / body / flange", "Rich": "4: miss / body-center / body-other / flange"}
     rows = []
-    for s in ("Main", "Mid", "Rich"):
+    for s in order:
         rows.append(f"{label[s]} & {pct(S(s, 'voi', 0).mean() * 100)} & {pct(S(s, 'voi', 1).mean() * 100)} & "
                     f"{pct(S(s, 'unc', 0).mean() * 100)} & {pct(S(s, 'unc', 1).mean() * 100)} & {ci(paired(S(s, 'voi', 0), S(s, 'unc', 0)))} \\\\")
     for ru in ("voi", "unc"):
         for k, kn in ((0, "One"), (1, "Two")):
             mac(f"RichGain{NAME[ru]}{kn}", full(paired(S("Rich", ru, k), S("Main", ru, k))))
-    tab = ("\\begin{table}[t]\n\\caption{Richer touch outcomes, used both in the simulated observation and in the belief update "
+            mac(f"GeoGain{NAME[ru]}{kn}", full(paired(S("Main", ru, k), S("Geo", ru, k))))
+            mac(f"CleanGain{NAME[ru]}{kn}", full(paired(S("Clean", ru, k), S("Main", ru, k))))
+    for s_ in ("Geo", "Clean", "Mid"):
+        for ru in ("voi", "unc"):
+            for k, kn in ((0, "One"), (1, "Two")):
+                mac(f"{s_}{NAME[ru]}{kn}", pct(S(s_, ru, k).mean() * 100))
+    # how often the height reading changed the outcome against the contacted geometry (Ours, both touches)
+    st = [x for i in ids for x in sets["Main"][i]["voi"]["steps"]]
+    mac("HeightFlips", sum((x["obs"] in (1, 2)) != (x["obs_used"] == 1) for x in st)); mac("HeightTouches", len(st))
+    st0 = [(x, y) for i in ids for x, y in zip(sets["Main"][i]["voi"]["steps"], sets["Clean"][i]["voi"]["steps"])]
+    mac("NoiseFlips", sum(x["obs_used"] != y["obs_used"] for x, y in st0))
+    tab = ("\\begin{table}[t]\n\\caption{How the touch outcome is read, used both in the simulated observation and in the belief update "
            f"({len(ids)} paired layouts). Success after one and two touches; last column: \\Ours{{}} minus \\Unc{{}} after one touch.}}\n"
            "\\label{tab:obs}\n\\centering\n\\footnotesize\n\\setlength{\\tabcolsep}{3pt}\n\\begin{tabular}{@{}p{0.28\\linewidth}ccccl@{}}\n\\toprule\n"
            "Outcomes & \\multicolumn{2}{c}{\\Ours} & \\multicolumn{2}{c}{\\Unc} & Difference \\\\\n & 1 & 2 & 1 & 2 & (1 touch) \\\\\n\\midrule\n"
