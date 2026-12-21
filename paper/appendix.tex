@@ -94,16 +94,19 @@ uv run python analyze_branch.py
 uv run python train_predictor.py
 # rerun everything (k = 0..n-1 in parallel)
 uv run python gen_grasp_data.py 0 2 8000
-# main setting: hit/no-hit touches -> results/obs2
-export OBS_MODE=2 RESULTS_DIR=results/obs2
+# main setting: hit/no-hit from fingertip height
+export OBS_MODE=2 OBS_HEIGHT=5.5 OBS_NOISE=1 \
+  RESULTS_DIR=results/height
 for R in voi,unc,rand geom fixshape; do
   TSEL_RULES=$R uv run python run_touchsel.py \
     0 2 240 predictor.pkl; done
 uv run python run_branch.py 0 2 120 predictor.pkl
 uv run python run_vlm_compare.py 0 2 60
-# four outcomes (OBS_MODE=4, results/) and
-# three (OBS_MODE=3, results/obs3): same commands
+# reference settings, same commands: OBS_NOISE=0
+# (results/height_nonoise); hit/no-hit from geometry
+# (no OBS_HEIGHT, results/obs2); three and four
+# outcomes (OBS_MODE=3 or 4, results/obs3, results/)
 uv run python paper/make_numbers.py
 \end{verbatim}
 \end{footnotesize}
-Expected outputs: \texttt{paper/make\_numbers.py} regenerates every number and table in the paper (\texttt{paper/numbers.tex}) from the stored results, and \texttt{paper/make\_figures.py} the result figures. In the main setting, success after one touch is \MainOursOne{} (\Ours) and \MainUncOne{} (\Unc); with four outcomes, \texttt{analyze\_touchsel.py} prints 0.954 and 0.887 (213/240 = 88.75\%, reported as 88.8\%). \texttt{train\_predictor.py} prints Brier 0.044 and accuracy 0.943 and reproduces \texttt{predictor.pkl}. Layouts are fixed by seeds, so a rerun of a layout reproduces the stored result exactly. On one CPU core, generating the training data takes about 3.5\,h, and the 120-layout touch-count experiment about 20\,min. \texttt{OBS\_MODE=2 view\_trial.py 56 --rule voi} shows the trial of Fig.~\ref{fig:layout56}, and \texttt{docs/code\_guide.html} walks through the code in execution order.
+Expected outputs: \texttt{paper/make\_numbers.py} regenerates every number and table in the paper (\texttt{paper/numbers.tex}) from the stored results, and \texttt{paper/make\_figures.py} the result figures. In the main setting, success after one touch is \MainOursOne{} (\Ours) and \MainUncOne{} (\Unc); with four outcomes, \texttt{analyze\_touchsel.py} prints 0.954 and 0.887 (213/240 = 88.75\%, reported as 88.8\%). \texttt{train\_predictor.py} prints Brier 0.044 and accuracy 0.943 and reproduces \texttt{predictor.pkl}. Layouts are fixed by seeds, so a rerun of a layout reproduces the stored result exactly. On one CPU core, generating the training data takes about 3.5\,h, and the 120-layout touch-count experiment about 20\,min. \texttt{OBS\_MODE=2 OBS\_HEIGHT=5.5 OBS\_NOISE=1 view\_trial.py 56 --rule voi} shows the trial of Fig.~\ref{fig:layout56}, and \texttt{docs/code\_guide.html} walks through the code in execution order.

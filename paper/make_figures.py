@@ -2,7 +2,7 @@
 
 Usage (from the repository root):
   python paper/make_figures.py        -> paper/figures/success_by_vis.pdf, paper/figures/calibration.pdf
-Results come from results/obs2 (touch outcome = body hit or not, the paper's main setting); set RES to use another folder.
+Results come from results/height (hit/no-hit read from the fingertip height, the paper's main setting); set RES to use another folder.
 """
 import glob, json, os
 import numpy as np
@@ -12,7 +12,7 @@ import matplotlib.pyplot as plt
 
 ROOT = os.path.join(os.path.dirname(__file__), "..")
 OUT = os.path.join(ROOT, "paper", "figures")
-RES = os.environ.get("RES", "results/obs2")
+RES = os.environ.get("RES", "results/height")
 VIS = (10.0, 15.0, 20.0, 25.0)
 RULES = [("voi", "Ours", "#2a78d6", ""), ("geom", "Ours-Threshold", "#eda100", ""), ("fixshape", "Ours-FixedShape", "#8a5cc2", ""),
          ("unc", "MaxUnc", "#eb6834", "//"), ("rand", "Random", "#1baf7a", "..")]

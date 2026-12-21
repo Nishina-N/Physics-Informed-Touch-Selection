@@ -240,8 +240,7 @@ def obs_table():
     # how often the height reading changed the outcome against the contacted geometry (Ours, both touches)
     st = [x for i in ids for x in sets["Main"][i]["voi"]["steps"]]
     mac("HeightFlips", sum((x["obs"] in (1, 2)) != (x["obs_used"] == 1) for x in st)); mac("HeightTouches", len(st))
-    st0 = [(x, y) for i in ids for x, y in zip(sets["Main"][i]["voi"]["steps"], sets["Clean"][i]["voi"]["steps"])]
-    mac("NoiseFlips", sum(x["obs_used"] != y["obs_used"] for x, y in st0))
+    mac("NoiseFlips", sum((x["tip_z_mm"] >= 5.5) != (x["obs_used"] == 1) for x in st))   # the 1 mm reading error changed the outcome
     tab = ("\\begin{table}[t]\n\\caption{How the touch outcome is read, used both in the simulated observation and in the belief update "
            f"({len(ids)} paired layouts). Success after one and two touches; last column: \\Ours{{}} minus \\Unc{{}} after one touch.}}\n"
            "\\label{tab:obs}\n\\centering\n\\footnotesize\n\\setlength{\\tabcolsep}{3pt}\n\\begin{tabular}{@{}p{0.28\\linewidth}ccccl@{}}\n\\toprule\n"
