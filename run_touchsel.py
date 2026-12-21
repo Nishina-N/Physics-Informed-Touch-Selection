@@ -41,6 +41,11 @@ def choose(rule, est, gc_, tc, rng):
     return tc[rng.integers(len(tc))]
 
 
+# 指先の高さで当たり／外れを決める場合（OBS_MODE=2 と一緒に使う）：OBS_HEIGHT=閾値[mm]、OBS_NOISE=高さの読み違いの標準偏差[mm]
+OBS_HEIGHT = float(os.environ["OBS_HEIGHT"]) if os.environ.get("OBS_HEIGHT") else None
+OBS_NOISE = float(os.environ.get("OBS_NOISE", "0"))
+
+
 def trial(i, rule, pred):
     lay = RB.layout(i); rng = np.random.default_rng(5000 + i); rr = np.random.default_rng(9000 + i)
     s = S.ShelfSim(RB.W, visible=lay["vis"], part=(lay["fl"], lay["L"]), dxy=(0, lay["dy"]), yaw_deg=lay["yaw"])
@@ -66,12 +71,16 @@ def trial(i, rule, pred):
         gc_ = F.axis_points(est); tc = F.axis_points(est, step=0.003)
         tx, ty = choose(rule, est, gc_, tc, rr)
         r = s.touch([tx, ty])
-        est = F.update(est, tx, ty, r["obs"], rng)
+        obs = r["obs"]
+        if OBS_HEIGHT is not None:                    # 当たり／外れを指先が止まった高さで決める（実機の判定。読み違いを足す）
+            zr = r["tip_z_mm"] + np.random.default_rng((7000 + i, k)).normal(0, OBS_NOISE)
+            obs = 1 if zr >= OBS_HEIGHT else 0        # 1 = 本体に当たり、0 = 外れ（OBS_MODE=2 で使う）
+        est = F.update(est, tx, ty, obs, rng)
         if rule == "fixshape":                        # 更新で加わる長さのゆらぎも戻す
             est[:, 3], est[:, 4] = FIX_SHAPE
         (gx, gy), p = F.best_grasp_m(est, F.axis_points(est))
         res = RB.branch_grasp(s, [gx, gy, ztab + RB.W / 2])
-        steps.append(dict(k=k, touch_rel_mm=float((tx - front[0]) * 1000), obs=r["obs"], p=p, **res,
+        steps.append(dict(k=k, touch_rel_mm=float((tx - front[0]) * 1000), obs=r["obs"], obs_used=obs, tip_z_mm=r["tip_z_mm"], p=p, **res,
                           touch_moved_total_mm=r["moved_total_mm"],
                           body_front_sd_mm=float((est[:, 0] + est[:, 3]).std() * 1000)))
     out = dict(i=i, rule=rule, vis=lay["vis"] * 1000, body_mm=[lay["fl"] * 1000, (lay["fl"] + lay["L"]) * 1000],
