@@ -262,6 +262,69 @@ def vlm(setting):
     mac(f"{P}VlmTenNoTouch", f"{A[vis == 10].mean() * 100:.0f}\\%"); mac(f"{P}VlmTenTouch", f"{B[vis == 10].mean() * 100:.0f}\\%")
 
 
+SD_STOP = 3.0   # mm: touch again while the spread of the body front edge is at least this (chosen on layouts 0-119 of the main comparison)
+
+
+def spread_rule():
+    """Stopping by the spread of the body front edge: chosen on layouts 0-119 (two touches at most), checked on 120-239,
+    then on 120 new layouts (240-359) where Ours may touch up to four times."""
+    by = tsel("Main")
+    R = [by[i]["voi"] for i in sorted(by) if "voi" in by[i]]
+    for name, rr in (("Fit", [r for r in R if r["i"] < 120]), ("Check", [r for r in R if 120 <= r["i"] < 240])):
+        for lab, f in (("One", lambda r: False), ("Two", lambda r: True), ("Vis", lambda r: r["vis"] == 10),
+                       ("P", lambda r: r["steps"][0]["p"] < 0.9), ("Sd", lambda r: r["steps"][0]["body_front_sd_mm"] >= SD_STOP)):
+            t = [f(r) for r in rr]
+            mac(f"Spread{name}{lab}", pct(np.mean([r["steps"][1 if x else 0]["success"] for r, x in zip(rr, t)]) * 100))
+            mac(f"Spread{name}{lab}Touches", f"{1 + np.mean(t):.2f}")
+    H = sorted(load("results/height_holdout/branch_[0-9].jsonl"), key=lambda r: r["i"])
+    if not H:
+        return
+    mac("HoldN", len(H))
+    def stop(r, kmax):
+        for s in r["steps"][1:kmax + 1]:
+            if s["body_front_sd_mm"] < SD_STOP or s["k"] == kmax:
+                return s
+    S = {}
+    for lab, kk in (("A", 0), ("Bone", 1), ("Btwo", 2), ("Bthree", 3), ("Bfour", 4)):
+        S[lab] = (np.array([r["steps"][kk]["success"] for r in H], float), np.full(len(H), kk))
+    def stop_p(r, kmax):
+        for s in r["steps"][1:kmax + 1]:
+            if s["p"] >= 0.9 or s["k"] == kmax:
+                return s
+    for lab, kmax, fn in (("SdTwo", 2, stop), ("SdFour", 4, stop), ("PFour", 4, stop_p)):
+        ch = [fn(r, kmax) for r in H]
+        S[lab] = (np.array([c["success"] for c in ch], float), np.array([c["k"] for c in ch], float))
+    vis = np.array([r["vis"] for r in H])
+    for lab, (x, k) in S.items():
+        mac(f"Hold{lab}", pct(x.mean() * 100)); mac(f"Hold{lab}Touches", f"{k.mean():.2f}")
+        for v in VIS:
+            mac(f"Hold{lab}Vis{int(v)}", f"{x[vis == v].mean() * 100:.0f}\\%")
+    for a, b in (("SdFour", "Btwo"), ("SdFour", "Bone"), ("SdTwo", "Btwo"), ("SdFour", "Bfour"), ("SdFour", "PFour")):
+        t = paired(S[a][0], S[b][0]); mac(f"HoldDiff{a}{b}", full(t))
+    cell = lambda x, k: f"{pct(x)} ({k})"
+    fit = {r["i"]: r for r in R if r["i"] < 120}; chk = {r["i"]: r for r in R if 120 <= r["i"] < 240}
+    def two(rr, f):
+        t = [f(r) for r in rr.values()]
+        return cell(np.mean([r["steps"][1 if x else 0]["success"] for r, x in zip(rr.values(), t)]) * 100, f"{1 + np.mean(t):.2f}")
+    rows = [("Always one touch", lambda r: False, "Bone"), ("Always two touches", lambda r: True, "Btwo"),
+            ("Again while predicted success $<0.9$", lambda r: r["steps"][0]["p"] < 0.9, "PFour"),
+            ("Again while front-edge spread $\\ge3$\\,mm", lambda r: r["steps"][0]["body_front_sd_mm"] >= SD_STOP, "SdFour")]
+    body = "\n".join(f"{lab} & {two(fit, f)} & {two(chk, f)} & {cell(S[h][0].mean() * 100, f'{S[h][1].mean():.2f}')} \\\\" for lab, f, h in rows)
+    tab = ("\\begin{table}[t]\n\\caption{Stopping rules for \\Ours{} with hit/no-hit touches: success (mean touches). The spread threshold was chosen on "
+           "layouts 0--119 and checked on layouts 120--239 (at most two touches each) and on " + str(len(H)) + " new layouts 240--359 (at most four).}\n"
+           "\\label{tab:stop}\n\\centering\n\\footnotesize\n\\setlength{\\tabcolsep}{3pt}\n\\begin{tabular}{@{}p{0.34\\linewidth}ccc@{}}\n\\toprule\n"
+           "Rule & 0--119 & 120--239 & 240--359 \\\\\n\\midrule\n" + body + "\n\\bottomrule\n\\end{tabular}\n\\end{table}\n")
+    open(os.path.join(ROOT, "paper", "table_stop.tex"), "w").write(tab)
+    ja = tab
+    for a, b in (("Always one touch", "毎回1回"), ("Always two touches", "毎回2回"), ("Again while predicted success $<0.9$", "予測した成功確率が 0.9 未満なら続ける"),
+                 ("Again while front-edge spread $\\ge3$\\,mm", "手前の縁のばらつきが 3\\,mm 以上なら続ける"), ("Rule & ", "規則 & "),
+                 ("\\label{tab:stop}", "\\label{tab:stop}"), ):
+        ja = ja.replace(a, b)
+    ja = ja[:ja.index("\\caption{")] + ("\\caption{当たり／外れの触りでの \\Ours{} の止め方：成功率（平均の触った回数）。ばらつきの閾値は配置 0〜119 で決め、"
+         "配置 120〜239（どちらも最大2回）と、新しい " + str(len(H)) + " 配置 240〜359（最大4回）で確かめた。}") + ja[ja.index("\n\\label"):]
+    open(os.path.join(ROOT, "paper", "table_stop_ja.tex"), "w").write(ja)
+
+
 if __name__ == "__main__":
     for s in ("Main", "Rich"):
         by, ids, rules = touch_rules(s)
@@ -270,6 +333,7 @@ if __name__ == "__main__":
         branch(s)
         vlm(s)
     obs_table()
+    spread_rule()
     # Japanese copies of the paired-difference macros (\\XxxJa), for main_ja.tex
     pat = re.compile(r"^\\newcommand\{\\(\w+)\}\{(.+) points \(95\\% CI \[(.+)\]; discordant (\d+) vs\.\\ (\d+); McNemar (.+)\)\}$")
     for line in list(MAC):

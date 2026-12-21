@@ -1,0 +1,17 @@
+\begin{table}[t]
+\caption{Stopping rules for \Ours{} with hit/no-hit touches: success (mean touches). The spread threshold was chosen on layouts 0--119 and checked on layouts 120--239 (at most two touches each) and on 120 new layouts 240--359 (at most four).}
+\label{tab:stop}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}p{0.34\linewidth}ccc@{}}
+\toprule
+Rule & 0--119 & 120--239 & 240--359 \\
+\midrule
+Always one touch & 92.5\% (1.00) & 90.8\% (1.00) & 91.7\% (1.00) \\
+Always two touches & 96.7\% (2.00) & 97.5\% (2.00) & 96.7\% (2.00) \\
+Again while predicted success $<0.9$ & 95.8\% (1.34) & 95.8\% (1.38) & 98.3\% (1.75) \\
+Again while front-edge spread $\ge3$\,mm & 97.5\% (1.53) & 97.5\% (1.49) & 97.5\% (1.68) \\
+\bottomrule
+\end{tabular}
+\end{table}
