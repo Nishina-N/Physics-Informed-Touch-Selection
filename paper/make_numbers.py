@@ -320,7 +320,7 @@ def spread_rule():
                  ("Again while front-edge spread $\\ge3$\\,mm", "手前の縁のばらつきが 3\\,mm 以上なら続ける"), ("Rule & ", "規則 & "),
                  ("\\label{tab:stop}", "\\label{tab:stop}"), ):
         ja = ja.replace(a, b)
-    ja = ja[:ja.index("\\caption{")] + ("\\caption{当たり／外れの触りでの \\Ours{} の止め方：成功率（平均の触った回数）。ばらつきの閾値は配置 0〜119 で決め、"
+    ja = ja[:ja.index("\\caption{")] + ("\\caption{当たり／外れの触り方での \\Ours{} の止め方：成功率（平均の触った回数）。ばらつきの閾値は配置 0〜119 で決め、"
          "配置 120〜239（どちらも最大2回）と、新しい " + str(len(H)) + " 配置 240〜359（最大4回）で確かめた。}") + ja[ja.index("\n\\label"):]
     open(os.path.join(ROOT, "paper", "table_stop_ja.tex"), "w").write(ja)
 
