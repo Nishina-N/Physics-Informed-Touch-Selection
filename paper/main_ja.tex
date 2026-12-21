@@ -38,7 +38,7 @@ Japan\\
 \maketitle
 
 \begin{abstract}
-棚に置かれた小部品は、手前しか見えないことが多い。上の段の天板が頭部カメラから奥を隠し、その隠れた部分の形が、どこを挟めば持ち上がるかを決める。本研究は、指が部品の本体に当たったかどうかしか分からない1回の軽い触りでも、形のためではなく掴むために触る場所を選べば、確実に掴めることを示す。形の候補（粒子）を領域分割と深度から作り、物理の値をばらつかせた8,000回のシミュレーションの把持で学習した小さなニューラルネットが、各候補・各挟む点の把持成功確率を予測する。ロボットは、当たりでも外れでも次にどこを掴めばよいかがはっきりする所、つまり触った後の最良の把持成功確率の期待値が最大になる点を触る。MuJoCo 上の人型ロボット Unitree G1 と3指ハンドで、240の配置を対応のある比較で評価した。当たり／外れだけの1回の触りの後の把持成功率は、本手法 \MainOursOne、形の不確かさが最大の所を触る規則 \MainUncOne、ランダム \MainRandOne{} であった（前者との差 +14.6 ポイント、95\% 信頼区間 [+8.8, +20.4]、McNemar 検定 $p<0.001$）。触らずに掴むと \MainCountA{} であった。形の不確かさの規則は本体の真ん中を触り、そこで当たっても掴む点を決める縁については何も分からず、2回目の触りでも成功率は上がらなかった。本手法は2回目の触りで \MainOursTwo{} に達した。触りで指先の中央と指の腹のどちらが当たったかまで分かれば、1回で \RichOursOne{} となった。部品の形を中央の寸法に決め打ちして位置と向きだけを推定すると \MainFixOne{} に下がった。ニューラルネットの代わりに境目3つの見積もりを使うと、1回触った後は \MainGeomOne{} だったが、2回触った後は差が開いた。失敗した把持の多くで部品が 10\,mm 以上動き、先に触る価値を裏付けた。結果はすべてシミュレーションによる。コード、学習済みモデル、生の結果を公開している。
+棚に置かれた小部品は、手前しか見えないことが多い。上の段の天板が頭部カメラから奥を隠し、その隠れた部分の形が、どこを挟めば持ち上がるかを決める。本研究は、指先が止まった高さから「部品の本体に当たったかどうか」だけが分かる軽い触りでも、形のためではなく掴むために触る場所を選べば、確実に掴めることを示す。形の候補（粒子）を領域分割と深度から作り、物理の値をばらつかせた8,000回のシミュレーションの把持で学習した小さなニューラルネットが、各候補・各挟む点の把持成功確率を予測する。ロボットは、当たりでも外れでも次にどこを掴めばよいかがはっきりする所、つまり触った後の最良の把持成功確率の期待値が最大になる点を触る。MuJoCo 上の人型ロボット Unitree G1 と3指ハンドで、240の配置を対応のある比較で評価した。当たり／外れの1回の触りの後の把持成功率は、本手法 \MainOursOne、形の不確かさが最大の所を触る規則 \MainUncOne、ランダム \MainRandOne{} であった（前者との差 \MainDUncOneJa）。触らずに掴むと \MainCountA{} であった。形の不確かさの規則は本体の真ん中を触り、そこで当たっても掴む点を決める縁については何も分からず、2回目の触りでも成功率は上がらなかった。本手法は2回目の触りで \MainOursTwo{} に達した。指先の高さを 1\,mm 読み違えても、掴んだ結果は1つも変わらなかった。部品の形を中央の寸法に決め打ちして位置と向きだけを推定すると \MainFixOne{} に下がった。ニューラルネットの代わりに境目3つの見積もりを使うと、1回触った後は \MainGeomOne{} だったが、2回触った後は差が開いた。参考として、指先の中央と指の腹のどちらが当たったかまで分かれば、1回で \RichOursOne{} となった。失敗した把持の多くで部品が 10\,mm 以上動き、先に触る価値を裏付けた。結果はすべてシミュレーションによる。コード、学習済みモデル、生の結果を公開している。
 \end{abstract}
 
 \section{はじめに}
@@ -52,7 +52,7 @@ Japan\\
 本研究の貢献は次の3つである。
 \begin{enumerate}
 \item 一部が隠れた部品を掴むための触る点の選び方。部分的な視覚と軽い接触から形の候補を作り、触った後の最良の把持成功確率の期待値で触る点を評価する。
-\item 棚の下の人型ロボットでの、240配置の対応のある評価。天板は部品を隠すと同時に、手の入り方も制約する。当たり／外れだけの触りで、本手法は把持成功率を触らない場合の \MainCountA{} から1回触った後の \MainOursOne{} に上げた。形の不確かさが最大の所を触る規則は \MainUncOne{} で、2回目の触りでも上がらなかった。形を中央の寸法に決め打ちして位置だけを推定すると 10.8 ポイント下がった。
+\item 棚の下の人型ロボットでの、240配置の対応のある評価。天板は部品を隠すと同時に、手の入り方も制約する。当たり／外れだけの触りで、本手法は把持成功率を触らない場合の \MainCountA{} から1回触った後の \MainOursOne{} に上げた。形の不確かさが最大の所を触る規則は \MainUncOne{} で、2回目の触りでも上がらなかった。形を中央の寸法に決め打ちして位置だけを推定すると \MainDFixOneCI{} ポイント下がった（差と95\% 信頼区間）。
 \item 触りが何を教える必要があるか、何回触る必要があるかの分析。当たり／外れだけでは、見える部分が最も少ないとき本手法は2回目の触りを要する。指先の中央と指の腹を見分けられれば1回で足りる。予測した成功確率が閾値を超えたら触るのをやめる規則は効果がなかった。当たり／外れの1回の触りの後、2回目が必要な所で予測が楽観的すぎたためである。
 \end{enumerate}
 
@@ -87,7 +87,7 @@ Japan\\
 \begin{equation}
 o\in\{\textsc{hit},\ \textsc{no-hit}\}
 \end{equation}
-\textsc{no-hit} は、低いフランジの上で止まった場合と机まで届いた場合の両方を含む。シミュレーションでは、当たった形状から結果を読む。実機では、下ろした指先が止まる高さで見分けられる（付録~\ref{app:sensing}）。本体の上面はフランジより 16\,mm 高く、フランジに当たりうる触る点では、本体に当たると指先は机から 7\,mm 以上の高さで止まり、フランジでは 3.4\,mm である。本体の奥の端の近くで指の腹が奥の縁に乗る場合は、机に届いた場合との差が約 1\,mm まで縮む。\ref{sec:obsres} 節では、指のどこが当たったか（指先の中央か指の腹か）や、フランジに当たったかまで分かる、より細かい結果も調べる。
+\textsc{no-hit} は、低いフランジの上で止まった場合と机まで届いた場合の両方を含む。結果は指先が止まった高さで決め、机から 5.5\,mm 以上で止まれば \textsc{hit} とする（付録~\ref{app:sensing}）。本体の上面はフランジより 16\,mm 高い。フランジに当たりうる所では、本体に当たると指先は 7.5\,mm 以上で止まり、フランジでは 3.4\,mm である。本体の奥の縁より先では、指の腹が縁に乗り、触る点が奥へ 1\,mm ずれるごとに指先は約 1.5\,mm 低く止まって、机では 1.3\,mm になる。閾値の境目は奥の縁の約 12\,mm 先に来て、高さを 1\,mm 読み違えても境目は 1\,mm 未満しか動かない。シミュレーションでは指先の高さを読み、標準偏差 1\,mm の読み違いを加える。\ref{sec:obsres} 節では参考として、当たった形状から読む結果や、指のどこが当たったか（指先の中央か指の腹か）・フランジに当たったかまで分かる結果も示す。
 
 \textbf{把持と成功。} 把持では、天板の下で手を挟む点 $g$ の真上へ運び、中指と親指で挟み、部品を引き出して持ち上げる。成功 $S=1$ は、2秒保持した後に部品が初期の高さより 4\,cm 以上高いことである。成否は $\theta$、$g$、観測できない物理の値 $\xi$（摩擦、質量、指の制御ゲイン）に依存する。
 
@@ -136,7 +136,7 @@ u^*=\arg\max_{u\in U}\sum_{o} P(o\mid u,b)\,\max_{g\in G} P(S{=}1\mid g,b_{u,o})
 \textbf{比較条件。} \Unc{}（形の不確かさ最大）は、$u$ の真下に本体がある粒子の割合を $p(u)$ として、$p(u)(1-p(u))$ が最大の所を触る。これは Act-VH~\cite{rustler2022actvh} の占有の分散の基準を本問題に当てはめたものである。\Rand{} は $U$ から一様に選ぶ。\Geom{} は、同じ先読み (\ref{eq:voi}) と同じ掴む点の選び方を使うが、$f_\phi$ を境目3つの見積もりに置き換える。$g$ が本体の手前の縁より 3.5\,mm 以上奥、奥の縁より 2.5\,mm 以上手前、横のずれが 5\,mm 以内なら成功とする。境目は本研究の前に、同じシミュレーションでの数十回の予備的な試し掴み（縁の近くで挟む点を 1.5\,mm ずつずらした）から決め、少しの余裕を足したものである。\Fix{} は、ニューラルネットと先読みはそのままで、$\ell_f$ と $\ell_b$ を範囲の中央（20\,mm と 16\,mm）に固定し、カメラ画像との照合でも触った後でも位置と向きだけを推定する。\ref{sec:init} 節の深度による本体の探索は形の推定にあたるので行わない。\Fix{} は、DA-GRD~\cite{wang2026dagrd} のように物体の形を既知として位置を絞り込む方法にあたる。規則 (\ref{eq:voi}) 自体は候補ごとの成功確率の見積もりしか必要とせず、どの比較でも変わらない。
 
 \subsection{触る動作}\label{sec:touchmotion}
-触る動作は、部品を動かさないよう約 10\,g で止める。手首は掴むときの向きのまま親指を上げ、中指の先を本体の上面の 1\,cm 上から 1\,mm ずつ下ろし、接触力が 0.1\,N を超えたら止める。指が本体の上で止まれば \textsc{hit}、フランジの上で止まるか机まで届けば \textsc{no-hit} とする。触った後は、指先を触り始めの高さに戻し、腕は天板の下のまま、次の触る点か掴む点へ水平に移る。
+触る動作は、部品を動かさないよう約 10\,g で止める。手首は掴むときの向きのまま親指を上げ、中指の先を本体の上面の 1\,cm 上から 1\,mm ずつ下ろし、接触力が 0.1\,N を超えたら止める。指先が机から 5.5\,mm 以上の高さで止まれば \textsc{hit}、それ未満なら \textsc{no-hit} とする。触った後は、指先を触り始めの高さに戻し、腕は天板の下のまま、次の触る点か掴む点へ水平に移る。
 
 \section{実験設定}\label{sec:setup}
 
@@ -200,7 +200,7 @@ u^*=\arg\max_{u\in U}\sum_{o} P(o\mid u,b)\,\max_{g\in G} P(S{=}1\mid g,b_{u,o})
 \label{fig:vis}
 \end{figure}
 
-1回触った後の成功率は、\Ours{} \MainOursOne、\Unc{} \MainUncOne、\Rand{} \MainRandOne{} であった（表~\ref{tab:rules}、図~\ref{fig:vis}）。\Unc{} に対する対応のある差は +14.6 ポイント（95\% 信頼区間 [+8.8, +20.4]、片方だけ成功した配置 47 対 12、McNemar $p<0.001$）、\Rand{} に対しては +9.6（[+4.2, +15.0]、36 対 13、$p=0.001$）であった。\Unc{} との差は見えにくいほど大きく、$v=10$\,mm で \MainDUncVisTen、15\,mm で \MainDUncVisFifteen、20\,mm で \MainDUncVisTwenty、25\,mm で \MainDUncVisTwentyFive{} であった。2回触った後は \MainOursTwo、\MainUncTwo、\MainRandTwo{} で、\Unc{} はまったく上がらなかった。
+1回触った後の成功率は、\Ours{} \MainOursOne、\Unc{} \MainUncOne、\Rand{} \MainRandOne{} であった（表~\ref{tab:rules}、図~\ref{fig:vis}）。\Unc{} に対する対応のある差は \MainDUncOneJa、\Rand{} に対しては \MainDRandOneJa{} であった。\Unc{} との差は見える部分が少ないときに大きく、$v=10$\,mm で \MainDUncVisTen、15\,mm で \MainDUncVisFifteen、20\,mm で \MainDUncVisTwenty、25\,mm で \MainDUncVisTwentyFive{} であった。2回触った後は \MainOursTwo、\MainUncTwo、\MainRandTwo{} で、\Unc{} はまったく上がらなかった。
 
 理由は触った結果に表れている。\Unc{} は1回目の触りの \MainUncBodyHit{} で本体に当たり、\MainUncObsCenter{} では指先の中央が本体に当たった。\Unc{} は候補の間で本体が「ありそうでなさそうな」所を触るが、それは実際には本体の真ん中であり、そこで当たっても本体があることが分かるだけで、手前の縁がどこにあるかは何も分からない。配置の \MainUncSameSecond{} で、2回目も1回目から 2\,mm 以内を触った。\Ours{} は配置の \MainOursOutside{} で本体の外（手前の縁より 3\,mm 以上手前、または奥の縁より 5\,mm 以上奥）を触り、本体の中央から 5\,mm 以内を触ることはなかった。結果は、指の腹が本体の縁に当たる（\MainOursObsPad）、フランジ（\MainOursObsFlange）、机（\MainOursObsMiss）であった。どれも、指が縁のどちら側にあったかを教える。1回触った後の本体の手前の縁のばらつき（中央値）は、\Ours{} \MainOursSD、\Unc{} \MainUncSD{} であった。
 
@@ -213,9 +213,9 @@ u^*=\arg\max_{u\in U}\sum_{o} P(o\mid u,b)\,\max_{g\in G} P(S{=}1\mid g,b_{u,o})
 
 図~\ref{fig:layout56} は1つの配置での違いを示す。カメラから分かるのは、見えているフランジより奥のどこかで本体が始まることだけである。\Ours{} は見えている所のすぐ奥を触る。当たりなら本体は早く始まり、外れなら遅く始まるので、どちらの答えでも掴む点が動く。\Unc{} は本体があるかどうかで候補が最も割れる所を触り、そこでの当たりは、手前の縁のほぼどの位置とも矛盾しない。
 
-\textbf{隠れた形の推定。} 形を中央の寸法に固定すると（\Fix）、1回触った後の成功率は \MainFixOne{} で、\Ours{} より 10.8 ポイント低く（95\% 信頼区間 [+5.0, +16.7]、片方だけ成功 40 対 14、$p<0.001$）、\Unc{} より 3.8 ポイント高かった（[$-$2.5, +10.0]、$p=0.314$、有意差なし）。形を固定すると、本体の縁が想定と違う所で見つかったとき、部品全体の位置がずれたとしか説明できず、カメラで見えているフランジの位置と食い違う。差は見える部分が多いときに最も大きかった（20\,mm で \MainDFixVisTwenty、25\,mm で \MainDFixVisTwentyFive）。このときカメラには本体の手前の縁がしばしば見えているが、\Fix{} はそれを使えない。
+\textbf{隠れた形の推定。} 形を中央の寸法に固定すると（\Fix）、1回触った後の成功率は \MainFixOne{} で、\Ours{} との差は \MainDFixOneJa、\Unc{} との差（\Fix{} $-$ \Unc）は \MainFixVsUncJa{} であった。形を固定すると、本体の縁が想定と違う所で見つかったとき、部品全体の位置がずれたとしか説明できず、カメラで見えているフランジの位置と食い違う。差は見える部分が多いときに最も大きかった（20\,mm で \MainDFixVisTwenty、25\,mm で \MainDFixVisTwentyFive）。このときカメラには本体の手前の縁がしばしば見えているが、\Fix{} はそれを使えない。
 
-\textbf{簡単な見積もりと細かい見積もり。} ニューラルネットの代わりに境目3つの見積もりを使うと（\Geom）、成功率は1回触った後 \MainGeomOne（\Ours{} との差 +3.3 [0.0, +6.7]、$p=0.077$）、2回触った後 \MainGeomTwo（+6.7 [+2.5, +11.7]、$p=0.007$）であった。\Geom{} も \Unc{} より 11.3 ポイント高かった（[+4.6, +17.5]、$p=0.001$）。\Unc{} や \Rand{} との差を生んでいるのは掴むための先読みであり、ニューラルネットの段階的な確率は2回目の触りで差になった。
+\textbf{簡単な見積もりと細かい見積もり。} ニューラルネットの代わりに境目3つの見積もりを使うと（\Geom）、成功率は1回触った後 \MainGeomOne（\Ours{} との差 \MainDGeomOneJa）、2回触った後 \MainGeomTwo（\MainDGeomTwoJa）であった。\Geom{} と \Unc{} の差は \MainGeomVsUncJa{} であった。\Unc{} や \Rand{} との差を生んでいるのは掴むための先読みであり、ニューラルネットの段階的な確率は2回目の触りで差になった。
 
 \subsection{何回触るか、いつやめるか}\label{sec:count}
 
@@ -228,41 +228,45 @@ u^*=\arg\max_{u\in U}\sum_{o} P(o\mid u,b)\,\max_{g\in G} P(S{=}1\mid g,b_{u,o})
 \toprule
 条件 & 成功率 & 触った回数 & $v$ = 10/15/20/25\,mm \\
 \midrule
-A：触らない & \MainCountA & 0 & 53 / 60 / 77 / 97\% \\
-B1：1回 & \MainCountBone & 1 & 70 / 93 / 97 / 100\% \\
-B2：2回 & \MainCountBtwo & 2 & 87 / 93 / 93 / 93\% \\
-B3：3回 & \MainCountBthree & 3 & 93 / 93 / 93 / 93\% \\
-B4：4回 & \MainCountBfour & 4 & 93 / 93 / 93 / 93\% \\
-C(0.85) & \MainCountCEightFive & \MainCountCEightFiveTouches & 80 / 87 / 97 / 97\% \\
-C(0.9) & \MainCountCNine & \MainCountCNineTouches & 77 / 87 / 90 / 97\% \\
-C(0.95) & \MainCountCNineFive & \MainCountCNineFiveTouches & 80 / 90 / 90 / 97\% \\
+A：触らない & \MainCountA & 0 & \MainCountAVisTen / \MainCountAVisFifteen / \MainCountAVisTwenty / \MainCountAVisTwentyFive \\
+B1：1回 & \MainCountBone & 1 & \MainCountBoneVisTen / \MainCountBoneVisFifteen / \MainCountBoneVisTwenty / \MainCountBoneVisTwentyFive \\
+B2：2回 & \MainCountBtwo & 2 & \MainCountBtwoVisTen / \MainCountBtwoVisFifteen / \MainCountBtwoVisTwenty / \MainCountBtwoVisTwentyFive \\
+B3：3回 & \MainCountBthree & 3 & \MainCountBthreeVisTen / \MainCountBthreeVisFifteen / \MainCountBthreeVisTwenty / \MainCountBthreeVisTwentyFive \\
+B4：4回 & \MainCountBfour & 4 & \MainCountBfourVisTen / \MainCountBfourVisFifteen / \MainCountBfourVisTwenty / \MainCountBfourVisTwentyFive \\
+C(0.85) & \MainCountCEightFive & \MainCountCEightFiveTouches & \MainCountCEightFiveVisTen / \MainCountCEightFiveVisFifteen / \MainCountCEightFiveVisTwenty / \MainCountCEightFiveVisTwentyFive \\
+C(0.9) & \MainCountCNine & \MainCountCNineTouches & \MainCountCNineVisTen / \MainCountCNineVisFifteen / \MainCountCNineVisTwenty / \MainCountCNineVisTwentyFive \\
+C(0.95) & \MainCountCNineFive & \MainCountCNineFiveTouches & \MainCountCNineFiveVisTen / \MainCountCNineFiveVisFifteen / \MainCountCNineFiveVisTwenty / \MainCountCNineFiveVisTwentyFive \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-触らないと成功率は \MainCountA{} で、$v=10$\,mm では \MainCountAVisTen{} まで下がった（表~\ref{tab:count}）。1回触ると \MainCountBone、2回で \MainCountBtwo{} になった。$v=10$\,mm では2回目・3回目の触りもまだ成功率を上げ（\MainCountBoneVisTen、\MainCountBtwoVisTen、\MainCountBthreeVisTen）、それより見える場合は1回で足りた。予測した成功確率の閾値で止める規則は、これを生かせなかった。C(0.85) は平均 \MainCountCEightFiveTouches{} 回触って \MainCountCEightFive{} で、B1 との差は 0.0 [$-$4.2, +4.2]（$p=1.000$）であった。$v=10$\,mm で1回触った後の予測した成功確率は平均 \MainTenPredOne{} だったが、実際の成功率は \MainTenObsOne{} で、閾値の規則はまさに2回目が必要な所で止まった。参考として、後から決めた規則（$v=10$\,mm では2回、それ以外は1回）なら平均 \MainCountVisRuleTouches{} 回で \MainCountVisRule{} になる。見える長さはカメラから分かるが、この規則を新しい配置で確かめてはいない。
+触らないと成功率は \MainCountA{} で、$v=10$\,mm では \MainCountAVisTen{} まで下がった（表~\ref{tab:count}）。1回触ると \MainCountBone、2回で \MainCountBtwo{} になった。$v=10$\,mm では2回目・3回目の触りもまだ成功率を上げ（\MainCountBoneVisTen、\MainCountBtwoVisTen、\MainCountBthreeVisTen）、それより見える場合は1回で足りた。予測した成功確率の閾値で止める規則は、これを生かせなかった。C(0.85) は平均 \MainCountCEightFiveTouches{} 回触って \MainCountCEightFive{} で、B1 との差は \MainDiffCEightFiveBoneJa{} であった。$v=10$\,mm で1回触った後の予測した成功確率は平均 \MainTenPredOne{} だったが、実際の成功率は \MainTenObsOne{} で、閾値の規則はまさに2回目が必要な所で止まった。参考として、後から決めた規則（$v=10$\,mm では2回、それ以外は1回）なら平均 \MainCountVisRuleTouches{} 回で \MainCountVisRule{} になる。見える長さはカメラから分かるが、この規則を新しい配置で確かめてはいない。
 
-\subsection{触りが何を教える必要があるか}\label{sec:obsres}
+\subsection{結果の読み方と、さらに分かる場合}\label{sec:obsres}
 
 \begin{table}[t]
-\caption{より細かい触りの結果（シミュレーションの観測と信念の更新の両方で、240配置、対応あり）。1回・2回触った後の成功率。最後の列は1回触った後の \Ours{} と \Unc{} の差。}
+\caption{触った結果の読み方（シミュレーションの観測と信念の更新の両方で、240配置、対応あり）。1回・2回触った後の成功率。最後の列は1回触った後の \Ours{} と \Unc{} の差。}
 \label{tab:obs}
 \centering
 \footnotesize
 \setlength{\tabcolsep}{3pt}
 \begin{tabular}{@{}p{0.30\linewidth}ccccl@{}}
 \toprule
-結果の種類 & \multicolumn{2}{c}{\Ours} & \multicolumn{2}{c}{\Unc} & 差 \\
+結果の読み方 & \multicolumn{2}{c}{\Ours} & \multicolumn{2}{c}{\Unc} & 差 \\
  & 1回 & 2回 & 1回 & 2回 & （1回） \\
 \midrule
-2通り：本体に当たった／当たらなかった（主な設定） & 89.6\% & 93.3\% & 75.0\% & 75.0\% & +14.6 [+8.8, +20.4] \\
-3通り：外れ／本体／フランジ & 89.2\% & 94.6\% & 75.0\% & 75.0\% & +14.2 [+8.3, +20.0] \\
-4通り：外れ／指先の中央で本体／それ以外で本体／フランジ & 95.4\% & 95.0\% & 88.8\% & 91.7\% & +6.7 [+2.1, +11.3] \\
+当たり／外れ、指先の高さ、読み違い 1\,mm（主な設定） & \MainOursOne & \MainOursTwo & \MainUncOne & \MainUncTwo & \MainDUncOneCI \\
+当たり／外れ、指先の高さ、読み違いなし & \CleanOursOne & \CleanOursTwo & \CleanUncOne & \CleanUncTwo & --- \\
+当たり／外れ、当たった形状 & \GeoOursOne & \GeoOursTwo & \GeoUncOne & \GeoUncTwo & --- \\
+3通り：外れ／本体／フランジ & \MidOursOne & \MidOursTwo & \MidUncOne & \MidUncTwo & --- \\
+4通り：外れ／指先の中央で本体／それ以外で本体／フランジ & \RichOursOne & \RichOursTwo & \RichUncOne & \RichUncTwo & \RichDUncOneCI \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-表~\ref{tab:obs} は、\Ours{} と \Unc{} をより細かい結果でもう一度比べたものである。フランジと机を見分けても（3通り）、ほとんど変わらなかった。この形の範囲では、同じ触る点で起こりうるのはどちらか一方だけなので、これは予想どおりである（フランジに当たるには $a<\ell_f-11\,\text{mm}\le19$\,mm、軸の上で机に届くには $a\ge\ell_f+\ell_b+12\,\text{mm}\ge34$\,mm が必要）。指先の中央と指の腹を見分けると（4通り）、1回触った後の \Ours{} は 5.8 ポイント上がり（95\% 信頼区間 [+1.7, +10.0]、$p=0.013$）\RichOursOne{} になった。2回触った後の差は +1.7（[$-$1.3, +4.6]、$p=0.424$）であった。4通りでの触る回数の実験では、1回で \RichCountBone{} となり、それ以上触っても上がらなかった。指先の中央か指の腹かが分かると、候補を縁のまわりで2つではなく3つの帯に分けられるので、1回の触りで当たり／外れの2回分の働きをする。\Unc{} は4通りで 13.8 ポイント上がった（[+7.9, +19.6]、$p<0.001$）。本体の真ん中では、この追加の区別だけが縁についての情報を持つからである。規則どうしの差は、4通りで +6.7 ポイント、当たり／外れで +14.6 ポイントであった。
+表~\ref{tab:obs} は、\Ours{} と \Unc{} を触りの別の読み方でもう一度比べたものである。高さの読み違い 1\,mm をなくしても何も変わらなかった。読み違いで結果が変わった触りは \Ours{} の \HeightTouches 回中 \NoiseFlips 回で、どれも境目の近くであり、掴んだ結果は1つも変わらなかった。当たり／外れを指先の高さではなく当たった形状から読むと、\Ours{} は \GeoOursOne{} と \GeoOursTwo{} であった（2回触った後の、高さ $-$ 形状の差 \GeoGainOursTwoJa）。形状で読むと、指の腹が奥の縁にかするだけでも縁の約 14\,mm 先まで当たりになるが、観測のモデルは境目を 12\,mm に置いている。高さの閾値の境目は 12\,mm に来るので、観測がモデルと合う。高さで読むと、\Ours{} の \HeightTouches 回の触りのうち \HeightFlips 回で結果が変わり、その多くがこの範囲であった（付録~\ref{app:sensing}）。
+
+参考として、当たった形状からより細かい結果も読んだ。フランジと机を見分けても（3通り）、ほとんど変わらなかった。この形の範囲では、同じ触る点で起こりうるのはどちらか一方だけなので、これは予想どおりである（フランジに当たるには $a<\ell_f-11\,\text{mm}\le19$\,mm、軸の上で机に届くには $a\ge\ell_f+\ell_b+12\,\text{mm}\ge34$\,mm が必要）。指先の中央と指の腹を見分けると（4通り）、1回触った後は \RichOursOne（主な設定との差 \RichGainOursOneJa）、2回触った後は \RichOursTwo（\RichGainOursTwoJa）であった。4通りでの触る回数の実験では、それ以上触っても1回の \RichCountBone{} から上がらなかった。指先の中央か指の腹かが分かると、候補を縁のまわりで2つではなく3つの帯に分けられるので、4通りの1回の触りは当たり／外れの2回分に近い働きをする。\Unc{} は4通りで \RichGainUncOneJa{} 上がった。本体の真ん中では、この追加の区別だけが縁についての情報を持つからである。当たり／外れの触りは本手法には十分だが、形の不確かさの規則はより細かい触覚に頼る。
 
 \subsection{較正}
 
@@ -292,11 +296,11 @@ C(0.95) & \MainCountCNineFive & \MainCountCNineFiveTouches & 80 / 90 / 90 / 97\%
 
 \textbf{結論は腕の動きによらない。} 触るたびに腕を天板の下から外へ戻していた初期の動きで4通りの実験を行うと、1回触った後の成功率は \Ours{} 95.8\%、\Unc{} 90.0\%、\Rand{} 88.3\%（\Unc{} に対して +5.8 [+1.7, +9.6]、$p=0.007$）であった（付録~\ref{app:v1}）。
 
-\textbf{限界。} 第一に、結果はすべてシミュレーションである。観測の境界と把持の許容幅はシミュレーションの指の形と接触モデルに依存し、実機の摩擦はばらつかせた範囲の外にある可能性がある。第二に、形の型は既知で、未知は2つの長さだけである。ほかの型の部品には、CAD から作る形の族や、ニューラルネットによる形の補完~\cite{rustler2022actvh,rustler2026shapegrasp} の候補が必要になる。触る点の選び方は、候補の表し方によらない。第三に、シミュレーションでは触った結果を当たった形状から誤りなく読んでいる。実機では指先の高さから見分けることになり、本体の奥の端の近くで指の腹が当たった場合と机に届いた場合の差は約 1\,mm しかない。検出の誤りはモデル化していない。第四に、\Unc{} は Act-VH の基準を本問題に当てはめて再実装したもので、元の手法そのものではない。第五に、触る点の候補は1次元の軸上に限られる。第六に、手の経路と指の開閉は決めうちである（決めた経由点を逆運動学で解く）。学習と推論で決めるのは触る点と掴む点だけなので、規則の違いは触る場所だけである。一方で、天板や隣の物を避ける経路の計画はしておらず、実機では関節の追従の遅れや指先の摩擦の低さのために、同じ決めうちの動作でも失敗しやすくなる可能性がある。
+\textbf{限界。} 第一に、結果はすべてシミュレーションである。観測の境界と把持の許容幅はシミュレーションの指の形と接触モデルに依存し、実機の摩擦はばらつかせた範囲の外にある可能性がある。第二に、形の型は既知で、未知は2つの長さだけである。ほかの型の部品には、CAD から作る形の族や、ニューラルネットによる形の補完~\cite{rustler2022actvh,rustler2026shapegrasp} の候補が必要になる。触る点の選び方は、候補の表し方によらない。第三に、シミュレーションでは指先の高さを標準偏差 1\,mm の読み違いで読んでいる。実機の関節のエンコーダ、リンクのたわみ、机の高さの推定による誤りはこれより大きいか偏っている可能性があり、その場合は結果の境目がずれる。第四に、\Unc{} は Act-VH の基準を本問題に当てはめて再実装したもので、元の手法そのものではない。第五に、触る点の候補は1次元の軸上に限られる。第六に、手の経路と指の開閉は決めうちである（決めた経由点を逆運動学で解く）。学習と推論で決めるのは触る点と掴む点だけなので、規則の違いは触る場所だけである。一方で、天板や隣の物を避ける経路の計画はしておらず、実機では関節の追従の遅れや指先の摩擦の低さのために、同じ決めうちの動作でも失敗しやすくなる可能性がある。
 
 \section{まとめ}
 
-棚の天板で奥が隠れた部品を掴むために、形の候補で平均した、触った後の最良の把持成功確率の期待値で触る場所を選んだ。指が本体に当たったかどうかしか分からない触りで、把持成功率は \MainCountA{} から1回で \MainOursOne、2回で \MainOursTwo{} に上がった。形の不確かさが最大の所を触ると \MainUncOne{} で、触る回数を増やしても上がらなかった。指先の中央と指の腹を見分けられれば、1回で \RichOursOne{} に達した。形を中央の寸法に固定して位置だけを推定すると \MainFixOne{} で、隠れた形を信念に含める必要がある。掴むために形を補おうと触るときは、結果によって掴む点の選び方が最も変わる所を触るべきであり、センサーはそこで意味のある結果を見分けられればよい。実機での検証、より広い形の族、触る動作による部品の動きの推定への取り込みが今後の課題である。
+棚の天板で奥が隠れた部品を掴むために、形の候補で平均した、触った後の最良の把持成功確率の期待値で触る場所を選んだ。指先が止まった高さから本体に当たったかどうかしか分からない触りで、把持成功率は \MainCountA{} から1回で \MainOursOne、2回で \MainOursTwo{} に上がった。形の不確かさが最大の所を触ると \MainUncOne{} で、触る回数を増やしても上がらなかった。高さを 1\,mm 読み違えても、掴んだ結果は変わらなかった。参考として、指先の中央と指の腹を見分けられれば、1回で \RichOursOne{} となり、当たり／外れの2回分に近かった。形を中央の寸法に固定して位置だけを推定すると \MainFixOne{} で、隠れた形を信念に含める必要がある。掴むために形を補おうと触るときは、結果によって掴む点の選び方が最も変わる所を触るべきであり、センサーはそこで意味のある結果を見分けられればよい。実機での検証、より広い形の族、触る動作による部品の動きの推定への取り込みが今後の課題である。
 
 \section*{謝辞}
 著者は、コードの実装、シミュレーション実験の実行、図の作成、本文の下書きと翻訳に Claude（Anthropic）を用いた。課題の設定、手法と比較の選択、結果の解釈、すべての内容の確認と修正は著者が行い、その内容に全責任を負う。
@@ -326,7 +330,7 @@ C(0.95) & \MainCountCNineFive & \MainCountCNineFiveTouches & 80 / 90 / 90 / 97\%
 \ref{sec:obsres} 節で使う4通りの結果は、\textsc{miss}（外れ）、\textsc{body-center}（指先の中央が本体に当たった）、\textsc{body-other}（指のそれ以外の所、主に指の腹が本体に当たった）、\textsc{flange}（フランジに当たった）である。$d_f=a-\ell_f$、$d_b=a-\ell_f-\ell_b$ とすると、$a\ge0$ かつ $d_f<-11$\,mm で \textsc{flange}、$-11\le d_f<-3$\,mm で \textsc{body-other}、$d_f\ge-3$\,mm かつ $d_b<2$\,mm で \textsc{body-center}、$2\le d_b<12$\,mm で \textsc{body-other}、それ以外か横のずれが $W/2+3$\,mm を超えると \textsc{miss} である。シミュレータでは、\textsc{body-center} は指先の中央から 4\,mm 以内の本体への接触で、触る動作は 0.1\,N で止まる。3通りの版は \textsc{body-center} と \textsc{body-other} を \textsc{body} にまとめ、主な2通りの設定はさらに \textsc{flange} と \textsc{miss} を \textsc{no-hit} にまとめる。
 
 \section{触った結果の見分け方}\label{app:sensing}
-表~\ref{tab:sweep} は、形が既知の部品（フランジ 20\,mm、本体 16\,mm、$v=15$\,mm）を軸に沿って 2\,mm おきに触った結果である（\texttt{tools/touch\_sweep.py}、\texttt{results/touch\_sweep.jsonl}）。当たった所の高さで、本体（約 20\,mm）とフランジ（約 4\,mm）が分かれる。本体への接触のうち、指先の高さで \textsc{body-center}（指先が本体の上面、18.5〜19.6\,mm）と \textsc{body-other}（指の腹が本体の角に乗り、指先は 2.3〜17.5\,mm）が分かれる。境目の近くでは差は約 1\,mm しかない。主な当たり／外れの設定では、本体への接触を、フランジへの接触（指先 3.4\,mm）と机に届いた場合（1.3\,mm）から見分ける必要がある。フランジに当たりうる所では、本体への接触で指先は 7.5\,mm 以上にある。本体の奥の端の近くでは、指の腹が奥の縁に乗ると指先は 2.3\,mm まで下がり、机に届いた場合との差は約 1\,mm である。\textsc{flange} と \textsc{miss} は、この形の範囲では同じ触る点で両方は起こらない（\ref{sec:obsres} 節）。
+表~\ref{tab:sweep} は、形が既知の部品（フランジ 20\,mm、本体 16\,mm、$v=15$\,mm）を軸に沿って 2\,mm おきに触った結果である（\texttt{tools/touch\_sweep.py}、\texttt{results/touch\_sweep.jsonl}）。当たった所の高さで、本体（約 20\,mm）とフランジ（約 4\,mm）が分かれる。本体への接触のうち、指先の高さで \textsc{body-center}（指先が本体の上面、18.5〜19.6\,mm）と \textsc{body-other}（指の腹が本体の角に乗り、指先は 2.3〜17.5\,mm）が分かれる。境目の近くでは差は約 1\,mm しかない。主な当たり／外れの設定では、指先が机から 5.5\,mm 以上で止まれば \textsc{hit} とする。フランジに当たりうる所では、本体への接触で指先は 7.5\,mm 以上、フランジへの接触で 3.4\,mm なので、閾値はどちらからも約 2\,mm 離れている。奥の縁より先では、指の腹が縁から滑り落ちるにつれて指先の高さは 16.5\,mm（縁の 4\,mm 先）から 2.3\,mm（14\,mm 先）まで下がり、机では 1.3\,mm である。閾値は縁の約 12\,mm 先で越え、観測のモデルもそこに境目を置いている。向きや横のずれがあると、指の腹が手前の縁に浅く当たって指先が閾値より低く止まることもあり、その場合は \textsc{no-hit} になる。当たった形状から読む結果と比べると、高さで読むことで \Ours{} の \HeightTouches 回の触りのうち \HeightFlips 回の結果が変わり、その多くは奥の縁の 12〜14\,mm 先であった。1\,mm の読み違いで変わったのは \NoiseFlips 回であった。\textsc{flange} と \textsc{miss} は、この形の範囲では同じ触る点で両方は起こらない（\ref{sec:obsres} 節）。
 
 \begin{table}[h]
 \caption{部品の軸に沿った触る位置と、結果・当たった所の高さ・接触時の指先の高さ（外れは下限での高さ）}
@@ -382,7 +386,7 @@ SmolVLM-2.2B、長さの範囲を文で与える & 61.7\% \\
 \end{tabular}
 \end{table}
 
-部品の知識がないと、SmolVLM-500M は A か F だけ、SmolVLM-2.2B は F だけを答え、ほとんど持ち上がらなかった。フランジと本体の長さの範囲、候補点の距離、必要な余裕を文で与えると中ほどの点を選ぶようになったが、SmolVLM-2.2B の答えは C か D だけで、いつも C（57\%）や D（65\%）を選ぶのと同程度であった。本体は天板に隠れているので、画像には配置ごとに掴む点を変える手がかりがない。同じカメラの推定を使う学習した予測器は 75.8\% で、SmolVLM-2.2B より 14.2 ポイント高かった（片方だけ成功 32 対 15、McNemar $p=0.019$）。当たり／外れで1回触ると成功率は \MainVlmTouch{} になり、触らない予測器より 11.7 ポイント高かった（95\% 信頼区間 [+3.3, +20.8]、片方だけ成功 23 対 9、$p=0.020$）。$v=10$\,mm では \MainVlmTenNoTouch{} から \MainVlmTenTouch{} に上がった。4通りの触りでは1回で \RichVlmTouch{} であった（+19.2 [+11.7, +26.7]、$p<0.001$）。2つの問いの文は \texttt{run\_vlm\_point.py} にそのまま載せている。
+部品の知識がないと、SmolVLM-500M は A か F だけ、SmolVLM-2.2B は F だけを答え、ほとんど持ち上がらなかった。フランジと本体の長さの範囲、候補点の距離、必要な余裕を文で与えると中ほどの点を選ぶようになったが、SmolVLM-2.2B の答えは C か D だけで、いつも C（57\%）や D（65\%）を選ぶのと同程度であった。本体は天板に隠れているので、画像には配置ごとに掴む点を変える手がかりがない。同じカメラの推定を使う学習した予測器は 75.8\% で、SmolVLM-2.2B より 14.2 ポイント高かった（片方だけ成功 32 対 15、McNemar $p=0.019$）。当たり／外れ（指先の高さ）で1回触ると成功率は \MainVlmTouch{} になり、触らない予測器との差は \MainVlmDiffJa{} であった。$v=10$\,mm では \MainVlmTenNoTouch{} から \MainVlmTenTouch{} に上がった。参考として、4通りの触りでは1回で \RichVlmTouch{} であった（\RichVlmDiffJa）。2つの問いの文は \texttt{run\_vlm\_point.py} にそのまま載せている。
 
 \section{再現}\label{app:repro}
 コード、学習済みの予測器、すべての生の結果、動画は \url{https://github.com/Nishina-N/Physics-Informed-Touch-Selection} にある。環境は Python 3.11、MuJoCo 3.14、mink 1.3、scikit-learn 1.8.0（\texttt{uv.lock} で固定）である。
@@ -400,18 +404,21 @@ uv run python analyze_branch.py
 uv run python train_predictor.py
 # すべてやり直す（k = 0..n-1 を並列に）
 uv run python gen_grasp_data.py 0 2 8000
-# 主な設定：当たり／外れ -> results/obs2
-export OBS_MODE=2 RESULTS_DIR=results/obs2
+# 主な設定：指先の高さで当たり／外れ
+export OBS_MODE=2 OBS_HEIGHT=5.5 OBS_NOISE=1 \
+  RESULTS_DIR=results/height
 for R in voi,unc,rand geom fixshape; do
   TSEL_RULES=$R uv run python run_touchsel.py \
     0 2 240 predictor.pkl; done
 uv run python run_branch.py 0 2 120 predictor.pkl
 uv run python run_vlm_compare.py 0 2 60
-# 4通り（OBS_MODE=4, results/）と
-# 3通り（OBS_MODE=3, results/obs3）も同じコマンド
+# 参考の設定も同じコマンド：OBS_NOISE=0
+# （results/height_nonoise）、形状で当たり／外れ
+# （OBS_HEIGHT なし、results/obs2）、3通り・4通り
+# （OBS_MODE=3 か 4、results/obs3、results/）
 uv run python paper/make_numbers.py
 \end{verbatim}
 \end{footnotesize}
-期待される出力：\texttt{paper/make\_numbers.py} は保存済みの結果から論文のすべての数値と表（\texttt{paper/numbers.tex}）を作り直し、\texttt{paper/make\_figures.py} は結果の図を作り直す。主な設定での1回触った後の成功率は \MainOursOne（\Ours）と \MainUncOne（\Unc）である。4通りでは \texttt{analyze\_touchsel.py} が 0.954 と 0.887（213/240 = 88.75\% を 88.8\% と表記）を出す。\texttt{train\_predictor.py} は Brier 0.044、正解率 0.943 を出し、\texttt{predictor.pkl} を再現する。配置は乱数の種で固定されているので、配置をやり直すと保存済みの結果と完全に一致する。1つの CPU コアで、学習データの生成は約 3.5 時間、120配置の触る回数の実験は約 20 分かかる。\texttt{OBS\_MODE=2 view\_trial.py 56 --rule voi} は図~\ref{fig:layout56} の試行を表示し、\texttt{docs/code\_guide.html} は実行順にコードを解説する。
+期待される出力：\texttt{paper/make\_numbers.py} は保存済みの結果から論文のすべての数値と表（\texttt{paper/numbers.tex}）を作り直し、\texttt{paper/make\_figures.py} は結果の図を作り直す。主な設定での1回触った後の成功率は \MainOursOne（\Ours）と \MainUncOne（\Unc）である。4通りでは \texttt{analyze\_touchsel.py} が 0.954 と 0.887（213/240 = 88.75\% を 88.8\% と表記）を出す。\texttt{train\_predictor.py} は Brier 0.044、正解率 0.943 を出し、\texttt{predictor.pkl} を再現する。配置は乱数の種で固定されているので、配置をやり直すと保存済みの結果と完全に一致する。1つの CPU コアで、学習データの生成は約 3.5 時間、120配置の触る回数の実験は約 20 分かかる。\texttt{OBS\_MODE=2 OBS\_HEIGHT=5.5 OBS\_NOISE=1 view\_trial.py 56 --rule voi} は図~\ref{fig:layout56} の試行を表示し、\texttt{docs/code\_guide.html} は実行順にコードを解説する。
 
 \end{document}
