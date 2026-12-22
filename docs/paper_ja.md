@@ -244,7 +244,7 @@ SmolVLM に掴む位置まで選ばせる条件では、カメラの推定の部
 
 [10\] S. Pai et al., "TactoFind: A Tactile Only System for Object Retrieval," ICRA, 2023. arXiv:2303.13482.
 
-[11\] Z. Kissoum, "Tactile SLAM: Simultaneous Reconstruction and Localization of Objects for Robotic Manipulation," Ph.D. thesis, Sorbonne Université, 2023. HAL tel-04536002.
+[11\] G. Kissoum, "Tactile SLAM: Simultaneous Reconstruction and Localization of Objects for Robotic Manipulation," Ph.D. thesis, Sorbonne Université, 2023. HAL tel-04536002.
 
 [12\] J. Mahler et al., "Dex-Net 2.0: Deep Learning to Plan Robust Grasps with Synthetic Point Clouds and Analytic Grasp Metrics," RSS, 2017. arXiv:1703.09312.
 
