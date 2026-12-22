@@ -496,7 +496,8 @@ def main():
 <nav class="top"><div class="in"><b>コードの読み方</b>{nav}</div></nav>
 <div class="wrap"><header><h1>棚の奥などで一部しか見えない部品を掴むためにどこを触るか：コードの読み方</h1>
 <p class="lead">学習と推論で、どのスクリプトがどの順に何をしているかを、実行する順に追えるようにしたものです。左に要の関数の抜粋（{len(CH)}か所、計{nlines}行）、右に解説を置いています。
-コードは <a href="{REPO}">GitHub のリポジトリ</a>のコミット <code>{commit[:7]}</code> のもので、見出しの右のリンクから元のファイルの該当行へ移れます。</p></header>
+コードは <a href="{REPO}">GitHub のリポジトリ</a>のコミット <code>{commit[:7]}</code> のもので、見出しの右のリンクから元のファイルの該当行へ移れます。</p>
+<p class="lead"><b>論文との違い：</b>この頁は、提出したレポートの設定（触った結果を4通りに分ける）で書いています。論文の主な設定では、指先が止まった高さで「本体に当たった／外れた」の2通りに分けます（<code>OBS_MODE=2 OBS_HEIGHT=5.5 OBS_NOISE=1</code>、処理は <code>partfilter.py</code> の <code>sensed</code>）。関数を呼ぶ順番は同じですが、成功率などの数字は論文と違います。</p></header>
 {''.join(body)}
 <footer>この頁は <code>tools/make_walkthrough.py</code> で作っています。コードを直したら <code>uv run python tools/make_walkthrough.py</code> で作り直してください。</footer>
 </div><script>{JS}</script></body></html>"""

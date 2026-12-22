@@ -112,15 +112,19 @@ def touch_rules(setting):
         mac(f"{P}FixVsUnc", full(paired(S("fixshape", 0), S("unc", 0))))
     # where the first touch lands, relative to the true body (outside = >=3 mm before the front edge or >=5 mm past the back edge)
     for ru in ("voi", "unc"):
-        rel = np.array([by[i][ru]["steps"][0]["touch_rel_mm"] for i in ids])
+        # touch_rel_mm is measured along the depth axis; touches lie on the part axis, so divide by cos(true yaw)
+        cosy = {r["i"]: np.cos(np.radians(r["yaw_true_deg"])) for r in load("results/camera_accuracy.jsonl")}
+        rel = np.array([by[i][ru]["steps"][0]["touch_rel_mm"] / cosy[i] for i in ids])
         f0 = np.array([by[i][ru]["body_mm"][0] for i in ids]); b0 = np.array([by[i][ru]["body_mm"][1] for i in ids])
         out = (rel <= f0 - 3) | (rel >= b0 + 5); mid = np.abs(rel - (f0 + b0) / 2) <= 5
         obs = np.bincount([by[i][ru]["steps"][0]["obs"] for i in ids], minlength=4) / len(ids) * 100
         n = NAME[ru]
+        ins = (rel - f0 + 11 >= 5) & (b0 + 12 - rel >= 5)      # at least 5 mm inside both ends of the range where the finger hits the body
+        mac(f"{P}{n}Inside", f"{ins.mean() * 100:.0f}\\%")
         mac(f"{P}{n}Outside", f"{out.mean() * 100:.0f}\\%"); mac(f"{P}{n}Mid", f"{mid.mean() * 100:.0f}\\%")
         for o, on in zip(range(4), ("Miss", "Center", "Pad", "Flange")):
             mac(f"{P}{n}Obs{on}", f"{obs[o]:.0f}\\%")
-        same = np.mean([abs(by[i][ru]["steps"][1]["touch_rel_mm"] - by[i][ru]["steps"][0]["touch_rel_mm"]) < 2 for i in ids]) * 100
+        same = np.mean([abs(by[i][ru]["steps"][1]["touch_rel_mm"] - by[i][ru]["steps"][0]["touch_rel_mm"]) / cosy[i] < 2 for i in ids]) * 100
         mac(f"{P}{n}SameSecond", f"{same:.0f}\\%")
         body_hit = np.mean([by[i][ru]["steps"][0]["obs"] in (1, 2) for i in ids]) * 100
         mac(f"{P}{n}BodyHit", f"{body_hit:.0f}\\%")
