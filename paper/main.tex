@@ -152,7 +152,7 @@ Simulator & MuJoCo~\cite{todorov2012mujoco} 3.14, 2\,ms step, elliptic friction 
 Robot & Unitree G1 with Dex3 (3 fingers) from MuJoCo Menagerie~\cite{menagerie2022}; pelvis fixed, whole-body gravity compensation \\
 Grasp & Pinch with middle finger and thumb (index curled); IK by mink~\cite{zakka2024mink} on the 7 right-arm joints \\
 Shelf & Table at 0.80\,m; board 20\,cm above it (1.5\,cm thick); part front face 31\,cm ahead and 25\,cm right of the robot \\
-Camera & Head D435i-like camera, 640$\times$480; $\pm$1 pixel segmentation boundary errors; depth noise $\sigma(z)=z^2\cdot0.08/(f b)$ \\
+Camera & Head D435i-like camera, 640$\times$480, 58$^\circ$ vertical field of view \\
 Physics $\xi$ & Friction 0.3--1.0 (fingers and part), part mass $\pm$30\%, finger gain $\pm$20\%, drawn per layout \\
 Layouts & $\ell_f,\ell_b$ uniform, yaw $\pm20^\circ$, lateral $\pm10$\,mm, $v$ cycling over 4 levels; fixed seeds shared by all rules \\
 Predictor & 8,000 grasps on the true shape at random points; MLP 64$\times$64 (scikit-learn~\cite{pedregosa2011sklearn}); held-out accuracy 94\%, Brier 0.044 \\
@@ -160,7 +160,28 @@ Predictor & 8,000 grasps on the true shape at random points; MLP 64$\times$64 (s
 \end{tabular}
 \end{table}
 
-Table~\ref{tab:setup} lists the setup, and Appendix~\ref{app:setup} gives the details. Unless stated otherwise, a touch returns only \textsc{hit} or \textsc{no-hit}.
+\begin{table}[t]
+\caption{Sensor readings used by the robot and the errors assumed in simulation}
+\label{tab:noise}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}p{0.25\linewidth}p{0.32\linewidth}p{0.37\linewidth}@{}}
+\toprule
+Reading & Used for & Assumed error \\
+\midrule
+Depth image & Part yaw, table height, body front edge & Gaussian per pixel, $\sigma(z)=z^2\cdot0.08/(f b)$; about 1\,mm at the part (0.52\,m away) \\
+Part mask (segmentation) & Matching shape candidates to the image & Shrunk or grown by 1 pixel (probability 1/3 each), then 30\% of boundary pixels flipped \\
+Fingertip height & \textsc{hit} or \textsc{no-hit} & Gaussian, $\sigma=1$\,mm, drawn for each touch \\
+\midrule Masks of board, robot, and table & Finding what hides the part; table height & None \\
+Camera pose and focal length & Converting pixels to positions & None \\
+Arm joint angles & Moving the hand; horizontal touch position & None \\
+Finger contact & Stopping the touch at 0.1\,N; stopping the fingers in a grasp & None \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:setup} lists the setup, and Appendix~\ref{app:setup} gives the details. Table~\ref{tab:noise} lists the sensor readings that the robot uses and the error assumed for each. We add errors to the depth image, the part mask, and the fingertip height, and treat the other readings as exact. Unless stated otherwise, a touch returns only \textsc{hit} or \textsc{no-hit}.
 
 \textbf{Main comparison.} In each of 240 layouts, each rule (\Ours, \Unc, \Rand, \Geom, \Fix) touches up to twice, and after each touch we record a grasp at $g^*$. All rules share the perception, the predictor, and the grasp choice, with two exceptions: \Geom{} uses the threshold model for both touching and grasping, and \Fix{} does not estimate the shape.
 
@@ -274,7 +295,7 @@ Failed grasps often moved the part a lot, because the hand drags or flicks it wh
 
 \textbf{Touching moves the part.} The estimator assumes that the part does not move. In an early version, however, the finger dragged the part by about 1\,mm while lifting after each touch, and the errors added up over several touches. We then made the finger lift straight up in small steps and never lowered it under the board. After that, the part moved by at most \MainPressMoved{} during the press and \MainTouchMovedTotal{} over the whole touch. Modeling part motion in the estimator is future work.
 
-\textbf{Limitations.} First, all results are in simulation. The observation boundaries and grasp tolerances depend on the simulated finger shape and contact model, and real friction may fall outside the randomized range. Second, the shape type is known, and only two lengths are unknown. Other part types need candidates from a CAD-based family or from neural shape completion~\cite{rustler2022actvh,rustler2026shapegrasp}, although the touch rule does not depend on how the candidates are represented. Third, we read the fingertip height in simulation with a Gaussian error of 1\,mm. On hardware, errors from joint encoders, link bending, and the table-height estimate may be larger or biased, which would shift the outcome boundaries.
+\textbf{Limitations.} First, all results are in simulation. The observation boundaries and grasp tolerances depend on the simulated finger shape and contact model, and real friction may fall outside the randomized range. Second, the shape type is known, and only two lengths are unknown. Other part types need candidates from a CAD-based family or from neural shape completion~\cite{rustler2022actvh,rustler2026shapegrasp}, although the touch rule does not depend on how the candidates are represented. Third, we read the fingertip height in simulation with a Gaussian error of 1\,mm. On hardware, errors from joint encoders, link bending, and the table-height estimate may be larger or biased, which would shift the outcome boundaries. We also assume no error in the camera pose, the horizontal fingertip position, or the contact force (Table~\ref{tab:noise}).
 
 Fourth, the part yaw estimated from the camera is sometimes far off: the error exceeded 6$^\circ$ in \CamBigN{} of the \CamN{} layouts. The main cause is the simulated depth and segmentation noise: removing it lowered the mean error of the depth-based yaw from \CamYawNoisy{} to \CamYawClean. In these \CamBigN{} layouts, \Ours{} succeeded in \CamBigOursOne{} after one touch and \CamBigOursTwo{} after two, but this is too few layouts to conclude how yaw errors affect the grasp. On hardware, the error will depend on the camera and the segmentation.
 
