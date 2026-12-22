@@ -84,7 +84,8 @@ uv run python gen_grasp_data.py 0 2 8000
 # main setting: hit/no-hit from fingertip height
 export OBS_MODE=2 OBS_HEIGHT=5.5 OBS_NOISE=1 \
   RESULTS_DIR=results/height
-for R in voi,unc,rand geom fixshape; do
+for R in voi,unc,rand geom fixshape \
+  geomtouch geomgrasp; do
   TSEL_RULES=$R uv run python run_touchsel.py \
     0 2 240 predictor.pkl; done
 uv run python run_branch.py 0 2 120 predictor.pkl

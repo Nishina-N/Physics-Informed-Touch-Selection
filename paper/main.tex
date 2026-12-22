@@ -45,7 +45,7 @@ We instead choose the touch point that maximizes the \emph{expected best grasp s
 
 Our contributions are:
 \begin{enumerate}
-\item A rule for choosing where to touch before grasping a partly hidden part. It builds shape candidates from vision and touch, and scores each touch point by the expected best learned grasp success after the touch.
+\item A rule for choosing where to touch before grasping a partly hidden part. It builds shape candidates from vision and touch, and scores each touch point by the expected best grasp success after the touch. It works with any model of grasp success. In our tests, choosing touch points with three thresholds or with a learned network made no significant difference.
 \item An evaluation on 240 paired layouts with a humanoid under a shelf. Here the board both hides the part and limits how the hand can move. With hit/no-hit touches, our rule raised grasp success from \MainCountA{} without touching to \MainOursOne{} after one touch. Touching where the shape is most uncertain reached \MainUncOne{} and did not improve with a second touch. Fixing the shape and estimating only the pose gave \MainFixOne.
 \item An analysis of how much a touch must tell and how many touches are needed. With hit/no-hit touches, our rule sometimes needs a second touch when little is visible. Stopping when the predicted success passes a threshold did not work, because the prediction was too optimistic. Stopping when the estimated front edge is certain enough worked on new layouts.
 \end{enumerate}
@@ -194,7 +194,27 @@ Fig.~\ref{fig:layout56} shows one layout. From the camera, the robot knows only 
 
 \textbf{Estimating the hidden shape.} With the shape fixed at nominal lengths (\Fix), success after one touch was \MainFixOne. \Ours{} minus \Fix{} was \MainDFixOne. \Fix{} minus \Unc{} was \MainFixVsUnc. With a fixed shape, finding the body edge in an unexpected place can only be explained by moving the whole part. This contradicts the flange position seen by the camera. The gap was largest when much was visible: \MainDFixVisTwenty{} at 20\,mm and \MainDFixVisTwentyFive{} at 25\,mm. In these layouts the camera often sees the body front edge, but \Fix{} cannot use it.
 
-\textbf{Simple versus detailed success model.} \Geom{} replaces the network with three thresholds. Its success was \MainGeomOne{} after one touch and \MainGeomTwo{} after two. \Ours{} minus \Geom{} was \MainDGeomOne{} after one touch and \MainDGeomTwo{} after two. \Geom{} minus \Unc{} was \MainGeomVsUnc. So the lookahead for grasping is what separates these rules from \Unc{} and \Rand. The network's graded probabilities mattered for the second touch.
+\begin{table}[t]
+\caption{Success model used to choose the touch point and the grasp point (240 paired layouts).}
+\label{tab:split}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}llcc@{}}
+\toprule
+Touch point & Grasp point & 1 touch & 2 touches \\
+\midrule
+network & network (\Ours) & \SplitNNOne & \SplitNNTwo \\
+3 thresholds & network & \SplitTNOne & \SplitTNTwo \\
+network & 3 thresholds & \SplitNTOne & \SplitNTTwo \\
+3 thresholds & 3 thresholds (\Geom) & \SplitTTOne & \SplitTTTwo \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Simple versus detailed success model.} \Geom{} replaces the network with three thresholds. Its success was \MainGeomOne{} after one touch and \MainGeomTwo{} after two. \Ours{} minus \Geom{} was \MainDGeomOne{} after one touch and \MainDGeomTwo{} after two. After one touch, \Geom{} minus \Unc{} was \MainGeomVsUnc. So most of the gain over \Unc{} comes from the touch rule, not from the network.
+
+\Geom{} uses the thresholds for both the touch point and the grasp point. To see where the gap after two touches comes from, we swapped the model for each choice separately (Table~\ref{tab:split}). The grasp point made the difference. With touch points from the thresholds, grasping with the network was better than grasping with the thresholds by \SplitDGraspTTwo. With touch points from the network, the difference was \SplitDGraspNTwo. Changing only the model for the touch point made no significant difference: network minus thresholds was \SplitDTouchNTwo{} when the network chose the grasp point, and \SplitDTouchTTwo{} when the thresholds did. After one touch, no two of the four combinations differed significantly.
 
 \subsection{How many touches, and when to stop}\label{sec:count}
 
@@ -238,7 +258,7 @@ Failed grasps often moved the part a lot. In the touch-count experiment, \MainBr
 
 \textbf{Why few touches are enough.} The depth profile of the part (flange in front, body behind) is known, and the unknown range is short. Once the camera fixes the position and yaw, the main unknown is the body front edge, within about 20\,mm. The graspable span inside the body is at least 6\,mm. One four-outcome touch or two hit/no-hit touches can place the grasp inside it. Parts of unknown type, or with longer unknown ranges, may need more touches.
 
-\textbf{How detailed the success model must be.} Both success models come from grasps in the same simulator. They differ in size: three thresholds from a few dozen trials, or a network from 8,000. They also differ in output: 0 or 1 per candidate, or a probability. After one touch they were close. After two hit/no-hit touches, the network was clearly better. One likely reason is that with a 0-or-1 model, many grasp points look equally safe once the candidates are narrowed. The lookahead then cannot tell which second touch would still raise success. A more detailed model should matter more when the graspable region depends on more than the distance to the edges, for example with an off-center mass. The touch rule would then aim at whatever the success model says matters, without any change.
+\textbf{How detailed the success model must be.} Both success models come from grasps in the same simulator. They differ in size: three thresholds from a few dozen trials, or a network from 8,000. They also differ in output: 0 or 1 per candidate, or a probability. For choosing the touch point, the thresholds were enough. For choosing the grasp point after two touches, the network was better. One likely reason is that with a 0-or-1 model, many grasp points look equally safe once the candidates are narrowed. A probability can still rank them. So a rough success model can already guide touching, and a detailed one helps the final grasp. This holds for our parts, where success depends mainly on the distance to the edges. With an off-center mass, for example, the touch point may also need a more detailed model. The touch rule itself would not change.
 
 \textbf{Stopping.} A threshold on predicted success should save touches if the prediction is calibrated. Here, however, the prediction was optimistic exactly where more touching helped. The spread of the front edge measures the remaining uncertainty in what decides the grasp. Stopping on it matched always touching twice, with fewer touches, on new layouts. The threshold depends on the graspable span of the part (at least 6\,mm here), so it must be set for each part family.
 

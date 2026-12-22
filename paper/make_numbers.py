@@ -347,6 +347,23 @@ def vlm_point():
     mac("VlmPtPredVsLarge", full(paired(pred, S["LargeInformed"])))
 
 
+def split_model():
+    """Which choice needs the network: success model swapped separately for the touch point and the grasp point (main setting)."""
+    d = SETTINGS["Main"]
+    B = {}
+    for f in ("tsel", "tselgeom", "tselgeomtouch", "tselgeomgrasp"):
+        for r in load(f"{d}/{f}_[0-9].jsonl"):
+            B.setdefault(r["rule"], {})[r["i"]] = r
+    keys = {"voi": "NN", "geomtouch": "TN", "geomgrasp": "NT", "geom": "TT"}        # touch model, grasp model (N=network, T=thresholds)
+    ids = sorted(set.intersection(*[set(B[k]) for k in keys]))
+    S = {(v, k): np.array([B[r][i]["steps"][k]["success"] for i in ids], float) for r, v in keys.items() for k in (0, 1)}
+    for (v, k), x in S.items():
+        mac(f"Split{v}{('One', 'Two')[k]}", pct(x.mean() * 100))
+    for name, a, b in (("GraspT", "TN", "TT"), ("GraspN", "NN", "NT"), ("TouchN", "NN", "TN"), ("TouchT", "NT", "TT")):
+        mac(f"SplitD{name}Two", full(paired(S[a, 1], S[b, 1])))
+    mac("SplitMinPOne", f"{min(paired(S[a, 0], S[b, 0])[5] for a in keys.values() for b in keys.values() if a < b):.2f}")
+
+
 if __name__ == "__main__":
     for s in ("Main", "Rich"):
         by, ids, rules = touch_rules(s)
@@ -357,6 +374,7 @@ if __name__ == "__main__":
     obs_table()
     spread_rule()
     vlm_point()
+    split_model()
     # Japanese copies of the paired-difference macros (\\XxxJa), for main_ja.tex
     pat = re.compile(r"^\\newcommand\{\\(\w+)\}\{(.+) points \(95\\% CI \[(.+)\]; discordant (\d+) vs\.\\ (\d+); McNemar (.+)\)\}$")
     for line in list(MAC):
