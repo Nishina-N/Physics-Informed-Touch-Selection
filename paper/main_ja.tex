@@ -334,7 +334,7 @@ C(0.95) & \MainCountCNineFive & \MainCountCNineFiveTouches & \MainCountCNineFive
 \label{fig:calib}
 \end{figure}
 
-成功確率が較正されているとは、たとえば 0.9 と予測した把持が実際に約 90\% 成功することである。平均した成功確率は、実際の成功率におおむね沿い（図~\ref{fig:calib}）、Brier スコアは \MainBrier{} であった。予測 0.9 以上が把持の \MainCalibHiShare{} を占め、その \MainCalibHiObs{} が成功した。0.6 未満の予測（\MainCalibLoN 回）は、成功が \MainCalibLoObs{} だけで楽観的であり、$v=10$\,mm で1回触った後の予測も同じく楽観的であった（\ref{sec:count} 節）。学習データと同じ分布の確認用データでは、Brier スコアは 0.044 である。学習データの把持は、触らずに天板の手前から差し込んだものだが、触った後に天板の下から始める把持でも、較正はおおむね保たれた。
+成功確率が較正されているとは、たとえば 0.9 と予測した把持が実際に約 90\% 成功することである。平均した成功確率は、実際の成功率におおむね沿い（図~\ref{fig:calib}）、Brier スコアは \MainBrier{} であった。予測 0.9 以上が把持の \MainCalibHiShare{} を占め、その \MainCalibHiObs{} が成功した。0.6 未満の予測（\MainCalibLoN 回）は、成功が \MainCalibLoObs{} だけで楽観的であり、$v=10$\,mm で1回触った後の予測も同じく楽観的であった（\ref{sec:count} 節）。学習データと同じ分布の確認用データでは、Brier スコアは 0.044 である。学習データの把持では、先に触ることなく、ロボットの手を天板の手前から差し込んで掴んだ。それでも、触った後に手が天板の下にある状態から掴む場合に、較正はおおむね保たれた。
 
 \subsection{失敗の損と時間}\label{sec:cost}
 失敗した把持では、手を引き出すときに部品を引きずるか弾くため、部品がしばしば大きく動いた。触る回数の実験では、失敗 \MainBranchFailN 回の \MainBranchFailMoved{} で部品が 10\,mm 以上動いた（中央値 \MainBranchFailMedian）。240 配置の比較（\Ours、\Unc、\Rand、両方の回）では、失敗 \MainFailN 回の \MainFailMoved{} で 10\,mm 以上動いた（中央値 \MainFailMedian）。触る動作で部品が動くのはずっと小さく、押し下げの間は最大 \MainPressMoved、指の接近と引き上げを含めても最大 \MainTouchMovedTotal{} であった。触った後は、腕を天板の外へ出して入れ直すのではなく、天板の下に置いたままにする。この動きで、開始から掴み終わる（2秒保持の終わり）までの時間の中央値は、1回触る場合 \MainTimeOne、2回触る場合 \MainTimeTwo{} であった（\MainTimeN 配置、\Ours）。
