@@ -222,7 +222,9 @@ def run(i, rule, n_touch, video=None, speed=1.0, board_alpha=0.75, close=False, 
         sh.update(touch=(tx, ty), text=f"{head}\ntouch {k}/{n_touch}: moving to the red point")
         r = s.touch([tx, ty])
         est = F.update(est, tx, ty, F.sensed(r, (7000 + i, k)), rng)
-        sh.update(est=est, text=f"{head}\ntouch {k}/{n_touch}: {OBS_NAME[r['obs']] if F.OBS_HEIGHT is None else f"tip stopped at {r['tip_z_mm']:.1f} mm: " + ('hit' if F.sensed(r, (7000 + i, k)) else 'no hit')}   "
+        said = (OBS_NAME[r["obs"]] if F.OBS_HEIGHT is None else
+                f"tip stopped at {r['tip_z_mm']:.1f} mm: " + ("hit" if F.sensed(r, (7000 + i, k)) else "no hit"))
+        sh.update(est=est, text=f"{head}\ntouch {k}/{n_touch}: {said}   "
                                 f"body front spread (sd) {sd(est):.1f} mm")
     (gx, gy), p = F.best_grasp_m(est, F.axis_points(est))
     sh.update(grasp=(gx, gy), text=f"{head}\ngrasp at the blue point   predicted success {p:.2f}")
@@ -234,7 +236,7 @@ def run(i, rule, n_touch, video=None, speed=1.0, board_alpha=0.75, close=False, 
     ref = saved_results().get(i, {}).get(rule)
     if ref and n_touch <= len(ref["steps"]):
         same = ref["steps"][n_touch - 1]["success"] == g["success"]
-        print(f"保存済みの結果（results/tsel）: {'成功' if ref['steps'][n_touch - 1]['success'] else '失敗'} → "
+        print(f"保存済みの結果（{os.environ.get('RESULTS_DIR', 'results')}）: {'成功' if ref['steps'][n_touch - 1]['success'] else '失敗'} → "
               f"{'一致' if same else '不一致'}")
     if video:
         import imageio.v2 as imageio

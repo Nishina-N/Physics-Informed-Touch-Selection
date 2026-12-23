@@ -4,7 +4,7 @@
 使い方（リポジトリの直下で。2つの試行を動かすので数分かかる）:
   uv run python tools/fig_layout64.py docs/figures/fig3_layout64.png
   FIG_LANG=en uv run python tools/fig_layout64.py paper/figures/layout64.png   # 論文用（英語、4通りの結果）
-  OBS_MODE=2 FIG_LAYOUT=56 FIG_LANG=en uv run python tools/fig_layout64.py paper/figures/layout56.png   # 論文用（当たり／外れ）
+  OBS_MODE=2 OBS_HEIGHT=5.5 OBS_NOISE=1 RESULTS_DIR=results/height FIG_LAYOUT=56 FIG_LANG=en uv run python tools/fig_layout64.py paper/figures/layout56.png   # 論文用（当たり／外れ）
 """
 import os, sys
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
@@ -65,8 +65,8 @@ def main(out):
     fig = Image.new("RGB", (W, H), "white"); dr = ImageDraw.Draw(fig)
     for k, lab in enumerate([T("① 触る（中指で上から）", "(1) Touch (middle finger, from above)"), T("② 挟む", "(2) Pinch"),
                              T("③ 引き出して持ち上げる", "(3) Pull out and lift")]):
-        dr.text((70 + k * cw, 14), lab, font=font(28, True), fill=(0, 0, 0))
-    for r, ((frames, ok), name, col) in enumerate(zip(rows, [T("提案手法", "Ours"), T("形の不確かさ最大の場所を触って精度向上", "Max. shape uncertainty")], [BLUE, RED])):
+        dr.text((70 + k * cw, 4), lab, font=font(28, True), fill=(0, 0, 0))
+    for r, ((frames, ok), name, col) in enumerate(zip(rows, [T("提案手法", "Ours"), T("形の不確かさ最大の場所を触って精度向上", "MaxUnc")], [BLUE, RED])):
         y = 50 + r * (ch + 10)
         for k, f in enumerate(frames):
             fig.paste(Image.fromarray(f).resize((cw, ch)), (60 + k * cw, y))
