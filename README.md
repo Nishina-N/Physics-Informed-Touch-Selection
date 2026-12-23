@@ -24,7 +24,7 @@ MuJoCo 上の Unitree G1＋Dex3（3指ハンド）が、上の段の天板で奥
 | 触った後の成功確率の期待値が最大（Ours、`voi`） | 91.7% | 97.1% |
 | 形が最も不確かな所（MaxUnc、`unc`） | 75.8% | 75.8% |
 | ランダム（Random、`rand`） | 81.3% | 85.4% |
-| Ours の成功確率を境目3つで見積もる（Ours-Threshold、`geom`） | 90.8% | 92.9% |
+| Ours の成功確率を、本体の縁までの距離だけで決める（Ours-Distance、`geom`） | 90.8% | 92.9% |
 | Ours の形を中央の寸法に固定する（Ours-FixedShape、`fixshape`） | 78.8% | 85.4% |
 
 触らずに掴むと 71.7%（120 配置）。やり直し方は論文の付録「Reproduction」にあります。

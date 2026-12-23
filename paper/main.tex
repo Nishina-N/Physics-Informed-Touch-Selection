@@ -15,7 +15,7 @@
 \newcommand{\Ours}{Ours}
 \newcommand{\Unc}{MaxUnc}
 \newcommand{\Rand}{Random}
-\newcommand{\Geom}{Ours-Threshold}
+\newcommand{\Geom}{Ours-Distance}
 \newcommand{\Fix}{Ours-FixedShape}
 
 \begin{document}
@@ -45,7 +45,7 @@ We instead choose the touch point that maximizes the \emph{expected best grasp s
 
 Our contributions are:
 \begin{enumerate}
-\item A rule for choosing where to touch before grasping a partly hidden part. It builds shape candidates from vision and touch, scores each touch point by the expected best grasp success after the touch, and works with either a neural network or three simple thresholds as the model of grasp success.
+\item A rule for choosing where to touch before grasping a partly hidden part. It builds shape candidates from vision and touch, scores each touch point by the expected best grasp success after the touch, and works with either a neural network or a simple distance rule, which predicts success only from how far the grasp point is from the edges of the body.
 \item An evaluation with a humanoid under a shelf, comparing all rules on the same 240 layouts, where the board hides the back of the part and the hand can enter only from the front. With hit/no-hit touches, our rule raised grasp success from \MainCountA{} without touching to \MainOursOne{} after one touch. Touching where the shape is most uncertain reached \MainUncOne{} and did not improve with a second touch, and fixing the shape and estimating only the pose gave \MainFixOne.
 \item An analysis of how much a touch must tell and how many touches are needed. With hit/no-hit touches, our rule sometimes needs a second touch when little is visible. Stopping when the predicted success passes a threshold sometimes stopped where a second touch was needed, because the predicted success was higher than the actual rate when little was visible. In contrast, stopping once the position of the body's front edge was narrowed down enough matched the success of always touching twice, with fewer touches, even on layouts not used to set the rule.
 \end{enumerate}
@@ -132,7 +132,7 @@ where $U$ is a set of points every 3\,mm along the mean axis, and $b_{u,o}$ is t
 
 \textbf{Compared rules.} \Unc{} touches where the shape is most uncertain. With $p(u)$ as the fraction of particles whose body lies under $u$, it touches where $p(u)(1-p(u))$ is largest. This applies the rule of Act-VH~\cite{rustler2022actvh} to our problem: touch where the candidates differ most on whether the object is there. \Rand{} chooses a point from $U$ at random.
 
-\Geom{} uses the same lookahead (\ref{eq:voi}) and grasp choice as \Ours, but replaces the network $f_\phi$ with three thresholds. A grasp succeeds if $g$ is at least 3.5\,mm behind the body front edge, at least 2.5\,mm before the back edge, and within 5\,mm laterally. We set these thresholds before this work, from a few dozen preliminary grasps in the same simulator. In those grasps we moved the grasp point in 1.5\,mm steps near the edges, and we added a small margin.
+\Geom{} uses the same lookahead (\ref{eq:voi}) and grasp choice as \Ours, but replaces the network $f_\phi$ with a \emph{distance rule}: a grasp succeeds if $g$ is at least 3.5\,mm behind the body front edge, at least 2.5\,mm before the back edge, and within 5\,mm laterally. We set these values before this work, from a few dozen preliminary grasps in the same simulator. In those grasps we moved the grasp point in 1.5\,mm steps near the edges, and we added a small margin.
 
 \Fix{} keeps the network and the lookahead, but fixes $\ell_f$ and $\ell_b$ at the middle of their ranges (20\,mm and 16\,mm) and estimates only the pose. It does so both when matching the camera image and after each touch. It skips the depth-based body search of Sec.~\ref{sec:init}, because that search estimates the shape. \Fix{} corresponds to methods that assume a known object model and estimate only its pose, such as DA-GRD~\cite{wang2026dagrd}. \Ours, \Geom, and \Fix{} all use the same rule (\ref{eq:voi}), which needs only a success model for each candidate.
 
@@ -183,7 +183,7 @@ Finger contact & Stopping the touch at 0.1\,N; stopping the fingers in a grasp &
 
 Table~\ref{tab:setup} lists the setup, and Appendix~\ref{app:setup} gives the details. Table~\ref{tab:noise} lists the sensor readings that the robot uses and the error assumed for each. We add errors to the depth image, the part mask, and the fingertip height, and treat the other readings as exact. Unless stated otherwise, a touch returns only \textsc{hit} or \textsc{no-hit}.
 
-\textbf{Main comparison.} In each of 240 layouts, each rule (\Ours, \Unc, \Rand, \Geom, \Fix) touches up to twice, and after each touch we record a grasp at $g^*$. All rules share the perception, the predictor, and the grasp choice, with two exceptions: \Geom{} uses the three thresholds for both touching and grasping, and \Fix{} does not estimate the shape.
+\textbf{Main comparison.} In each of 240 layouts, each rule (\Ours, \Unc, \Rand, \Geom, \Fix) touches up to twice, and after each touch we record a grasp at $g^*$. All rules share the perception, the predictor, and the grasp choice, with two exceptions: \Geom{} uses the distance rule for both touching and grasping, and \Fix{} does not estimate the shape.
 
 \textbf{Number of touches and stopping.} On the first 120 layouts, \Ours{} touches up to four times, and we record a grasp before touching and after each touch ($k=0,\dots,4$). From these grasps we compute three kinds of conditions: no touch (A), exactly $n$ touches (B$n$), and touching until the predicted success first reaches $\tau$ (C($\tau$), at most four touches). The touch choice does not depend on $\tau$, so this gives the same result as running each condition separately.
 
@@ -234,16 +234,16 @@ Fig.~\ref{fig:layout56} shows one layout. From the camera, the robot knows only 
 Touch point & Grasp point & 1 touch & 2 touches \\
 \midrule
 network & network (\Ours) & \SplitNNOne & \SplitNNTwo \\
-3 thresholds & network & \SplitTNOne & \SplitTNTwo \\
-network & 3 thresholds & \SplitNTOne & \SplitNTTwo \\
-3 thresholds & 3 thresholds (\Geom) & \SplitTTOne & \SplitTTTwo \\
+distance rule & network & \SplitTNOne & \SplitTNTwo \\
+network & distance rule & \SplitNTOne & \SplitNTTwo \\
+distance rule & distance rule (\Geom) & \SplitTTOne & \SplitTTTwo \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\textbf{Three thresholds versus the network.} \Geom, which replaces the network with three thresholds, reached \MainGeomOne{} after one touch and \MainGeomTwo{} after two. \Ours{} minus \Geom{} was \MainDGeomOne{} after one touch and \MainDGeomTwo{} after two. After one touch, \Geom{} minus \Unc{} was \MainGeomVsUnc, so most of the gain over \Unc{} comes from the touch rule, not from the network. This holds for our shape family, where success depends mainly on the distance to the edges.
+\textbf{Distance rule versus the network.} \Geom, which replaces the network with the distance rule, reached \MainGeomOne{} after one touch and \MainGeomTwo{} after two. \Ours{} minus \Geom{} was \MainDGeomOne{} after one touch and \MainDGeomTwo{} after two. After one touch, \Geom{} minus \Unc{} was \MainGeomVsUnc, so most of the gain over \Unc{} comes from the touch rule, not from the network. This holds for our shape family, where success depends mainly on the distance to the edges.
 
-\Geom{} uses the thresholds for both the touch point and the grasp point. To see where the gap after two touches comes from, we swapped the model for each choice separately (Table~\ref{tab:split}). The grasp point made the difference. With touch points from the thresholds, grasping with the network was better than grasping with the thresholds by \SplitDGraspTTwo; with touch points from the network, the difference was \SplitDGraspNTwo. Changing only the model for the touch point made no significant difference: network minus thresholds was \SplitDTouchNTwo{} when the network chose the grasp point, and \SplitDTouchTTwo{} when the thresholds did. After one touch, no two of the four combinations differed significantly.
+\Geom{} uses the distance rule for both the touch point and the grasp point. To see where the gap after two touches comes from, we swapped the model for each choice separately (Table~\ref{tab:split}). The grasp point made the difference. With touch points from the distance rule, grasping with the network was better than grasping with the distance rule by \SplitDGraspTTwo; with touch points from the network, the difference was \SplitDGraspNTwo. Changing only the model for the touch point made no significant difference: network minus distance rule was \SplitDTouchNTwo{} when the network chose the grasp point, and \SplitDTouchTTwo{} when the distance rule did. After one touch, no two of the four combinations differed significantly.
 
 \subsection{How many touches, and when to stop}\label{sec:count}
 
@@ -289,7 +289,7 @@ Failed grasps often moved the part a lot, because the hand drags or flicks it wh
 
 \textbf{Why few touches are enough.} The depth profile of the part (flange in front, body behind) is known, and the unknown range is short. Once the camera fixes the position and yaw, the main unknown is the body front edge, within about 20\,mm. The graspable span inside the body is at least 6\,mm, so one four-outcome touch or two hit/no-hit touches can place the grasp inside it. Parts of unknown type, or with longer unknown ranges, may need more touches.
 
-\textbf{Are three thresholds enough as the success model?} Both success models come from grasps in the same simulator. They differ in size (three thresholds from a few dozen trials, or a network from 8,000) and in output (0 or 1 per candidate, or a probability). For choosing the touch point, the thresholds were enough, but for choosing the grasp point after two touches, the network was better. One likely reason is that with thresholds, which give only 0 or 1, many grasp points get the same success probability once the candidates are narrowed, whereas a probability can still rank them. The thresholds can thus choose the touch point, but the network helps in choosing the final grasp point. This holds for our parts, where success depends mainly on the distance to the edges. With an off-center mass, for example, choosing the touch point may also need the network, although the touch rule itself would not change.
+\textbf{Is the distance rule enough as the success model?} Both success models come from grasps in the same simulator. They differ in size (three values from a few dozen trials, or a network from 8,000) and in output (0 or 1 per candidate, or a probability). For choosing the touch point, the distance rule was enough, but for choosing the grasp point after two touches, the network was better. One likely reason is that with the distance rule, which gives only 0 or 1, many grasp points get the same success probability once the candidates are narrowed, whereas a probability can still rank them. The distance rule can thus choose the touch point, but the network helps in choosing the final grasp point. This holds for our parts, where success depends mainly on the distance to the edges. With an off-center mass, for example, choosing the touch point may also need the network, although the touch rule itself would not change.
 
 \textbf{Stopping.} A threshold on predicted success should save touches if the prediction is calibrated, but here the prediction was too high exactly where more touching helped. The spread of the front edge instead measures how far the edge position is still from being pinned down, and stopping on it matched always touching twice, with fewer touches, on layouts not used to set the rule. The threshold depends on the graspable span of the part (at least 6\,mm here), so it must be set for each part family.
 

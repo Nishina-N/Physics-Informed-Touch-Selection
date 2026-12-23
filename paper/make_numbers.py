@@ -144,7 +144,7 @@ def touch_rules(setting):
 
 
 def rules_table(by, ids):
-    rows = [("voi", "yes", "grasp (lookahead)", "network"), ("geom", "yes", "grasp (lookahead)", "3 thresholds"),
+    rows = [("voi", "yes", "grasp (lookahead)", "network"), ("geom", "yes", "grasp (lookahead)", "distance rule"),
             ("fixshape", "no (nominal)", "grasp (lookahead)", "network"), ("unc", "yes", "shape uncertainty", "network"),
             ("rand", "yes", "random", "network")]
     S = lambda ru, k: np.array([by[i][ru]["steps"][k]["success"] for i in ids], float)
@@ -358,7 +358,7 @@ def split_model():
     for f in ("tsel", "tselgeom", "tselgeomtouch", "tselgeomgrasp"):
         for r in load(f"{d}/{f}_[0-9].jsonl"):
             B.setdefault(r["rule"], {})[r["i"]] = r
-    keys = {"voi": "NN", "geomtouch": "TN", "geomgrasp": "NT", "geom": "TT"}        # touch model, grasp model (N=network, T=thresholds)
+    keys = {"voi": "NN", "geomtouch": "TN", "geomgrasp": "NT", "geom": "TT"}        # touch model, grasp model (N=network, T=distance rule)
     ids = sorted(set.intersection(*[set(B[k]) for k in keys]))
     S = {(v, k): np.array([B[r][i]["steps"][k]["success"] for i in ids], float) for r, v in keys.items() for k in (0, 1)}
     for (v, k), x in S.items():
