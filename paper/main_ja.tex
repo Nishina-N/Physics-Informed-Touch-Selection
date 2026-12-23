@@ -481,6 +481,6 @@ RESULTS_DIR=results/height_holdout \
 # （OBS_MODE=4、results/）
 \end{verbatim}
 \end{footnotesize}
-期待される出力：\texttt{paper/make\_numbers.py} は、保存済みの結果から論文のすべての数値と表（\texttt{paper/numbers.tex}）を作り直す。\texttt{paper/make\_figures.py} は結果の図を作り直す。主な設定での1回触った後の成功率は \MainOursOne（\Ours）と \MainUncOne（\Unc）である。\texttt{train\_predictor.py} は Brier 0.044、正解率 0.943 を出し、\texttt{predictor.pkl} を再現する。配置は乱数の種で固定されているので、配置をやり直すと保存済みの結果と完全に一致する。1つの CPU コアで、学習データの生成は約 3.5 時間、120 配置の触る回数の実験は約 20 分かかる。\texttt{OBS\_MODE=2 OBS\_HEIGHT=5.5 OBS\_NOISE=1 view\_trial.py 56 --rule voi} は図~\ref{fig:layout56} の試行を表示する。\texttt{docs/code\_guide.html} は、実行される順にコードを解説する。
+\texttt{paper/make\_numbers.py} は、保存済みの結果から論文のすべての数値と表を作り直す。\texttt{paper/make\_figures.py} は結果の図を作り直す。\texttt{train\_predictor.py} は Brier 0.044、正解率 0.943 を出し、\texttt{predictor.pkl} を再現する。配置は乱数の種で固定されているので、配置をやり直すと保存済みの結果と完全に一致する。1つの CPU コアで、学習データの生成は約 3.5 時間、120 配置の触る回数の実験は約 20 分かかる。上の主な設定で \texttt{view\_trial.py 56 --rule voi} を実行すると、図~\ref{fig:layout56} の試行が表示される。\texttt{docs/code\_guide.html} はコードを解説する。
 
 \end{document}
