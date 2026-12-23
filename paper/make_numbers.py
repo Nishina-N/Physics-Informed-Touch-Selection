@@ -316,7 +316,7 @@ def spread_rule():
             ("Again while front-edge spread $\\ge3$\\,mm", lambda r: r["steps"][0]["body_front_sd_mm"] >= SD_STOP, "SdFour")]
     body = "\n".join(f"{lab} & {two(fit, f)} & {two(chk, f)} & {cell(S[h][0].mean() * 100, f'{S[h][1].mean():.2f}')} \\\\" for lab, f, h in rows)
     tab = ("\\begin{table}[t]\n\\caption{Stopping rules for \\Ours{} with hit/no-hit touches: success (mean touches). The spread threshold was chosen on "
-           "layouts 0--119 and checked on layouts 120--239 (at most two touches each) and on " + str(len(H)) + " new layouts 240--359 (at most four).}\n"
+           "layouts 0--119 and checked on layouts 120--239 (at most two touches each) and on " + str(len(H)) + " additional layouts 240--359 (at most four).}\n"
            "\\label{tab:stop}\n\\centering\n\\footnotesize\n\\setlength{\\tabcolsep}{3pt}\n\\begin{tabular}{@{}p{0.34\\linewidth}ccc@{}}\n\\toprule\n"
            "Rule & 0--119 & 120--239 & 240--359 \\\\\n\\midrule\n" + body + "\n\\bottomrule\n\\end{tabular}\n\\end{table}\n")
     open(os.path.join(ROOT, "paper", "table_stop.tex"), "w").write(tab)
@@ -326,7 +326,7 @@ def spread_rule():
                  ("\\label{tab:stop}", "\\label{tab:stop}"), ):
         ja = ja.replace(a, b)
     ja = ja[:ja.index("\\caption{")] + ("\\caption{当たり／外れの触り方での \\Ours{} の止め方：成功率（平均の触った回数）。ばらつきの閾値は配置 0〜119 で決め、"
-         "配置 120〜239（どちらも最大2回）と、新しい " + str(len(H)) + " 配置 240〜359（最大4回）で確かめた。}") + ja[ja.index("\n\\label"):]
+         "配置 120〜239（どちらも最大2回）と、追加の " + str(len(H)) + " 配置 240〜359（最大4回）で確かめた。}") + ja[ja.index("\n\\label"):]
     open(os.path.join(ROOT, "paper", "table_stop_ja.tex"), "w").write(ja)
 
 

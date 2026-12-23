@@ -101,7 +101,7 @@ uv run python run_vlm_point.py sim 0 2 60
 #   --model HuggingFaceTB/SmolVLM-Instruct
 #   --prompt informed
 uv run python run_vlm_point.py ask
-# new layouts 240-359 for the stopping rule
+# additional layouts 240-359 for the stopping rule
 RESULTS_DIR=results/height_holdout \
   LAYOUT_START=240 uv run python \
   run_branch.py 0 2 120 predictor.pkl
