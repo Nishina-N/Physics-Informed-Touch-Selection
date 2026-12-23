@@ -229,7 +229,7 @@ def obs_table():
     ids = sorted(set.intersection(*[set(i for i, v in sets[s].items() if {"voi", "unc"} <= set(v)) for s in sets]))
     S = lambda s, ru, k: np.array([sets[s][i][ru]["steps"][k]["success"] for i in ids], float)
     label = {"Main": "Hit/no-hit, fingertip height, 1\\,mm reading error (main)", "Clean": "Hit/no-hit, fingertip height, exact",
-             "Geo": "Hit/no-hit, contacted geometry", "Mid": "3: miss / body / flange", "Rich": "Four outcomes from contacted geometry (reference)"}
+             "Geo": "Hit/no-hit, contacted geometry", "Mid": "3: miss / body / flange", "Rich": "Four outcomes, contact checked in the simulator (reference)"}
     rows = []
     for s in shown:
         rows.append(f"{label[s]} & {pct(S(s, 'voi', 0).mean() * 100)} & {pct(S(s, 'voi', 1).mean() * 100)} & "
