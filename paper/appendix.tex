@@ -100,6 +100,7 @@ uv run python run_vlm_point.py sim 0 2 60
 # SmolVLM answers (GPU), also with
 #   --model HuggingFaceTB/SmolVLM-Instruct
 #   --prompt informed
+uv pip install transformers torch
 uv run python run_vlm_point.py ask
 # additional layouts 240-359 for the stopping rule
 RESULTS_DIR=results/height_holdout \

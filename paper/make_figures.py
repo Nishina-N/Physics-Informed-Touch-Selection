@@ -72,12 +72,14 @@ def calibration():
         if m.sum():
             xs.append(P[m].mean()); ys.append(S[m].mean()); ns.append(int(m.sum()))
     ax.plot(xs, ys, color="#2a78d6", linewidth=2, marker="o", markersize=5, zorder=3, label=f"Ours ({len(P)} grasps)")
-    for x, y, n in zip(xs, ys, ns):
-        ax.annotate(f"n={n}", (x, y), textcoords="offset points", xytext=(-4, 6), ha="right", fontsize=6, color=MUTED)
+    for k, (x, y, n) in enumerate(zip(xs, ys, ns)):
+        # keep the labels off the dashed line and off each other: first point below right, last point straight above
+        off, ha = ((5, -8), "left") if k == 0 else ((0, 6), "center") if k == len(xs) - 1 else ((-4, 5), "right")
+        ax.annotate(f"n={n}", (x, y), textcoords="offset points", xytext=off, ha=ha, fontsize=6, color=MUTED)
     brier = float(np.mean((P - S) ** 2))
     ax.set_xlabel("Predicted success probability (particle average)")
     ax.set_ylabel("Observed success rate")
-    ax.set_xlim(0.2, 1.02); ax.set_ylim(0, 1.05)
+    ax.set_xlim(0.2, 1.04); ax.set_ylim(0, 1.12); ax.set_yticks(np.arange(0, 1.01, 0.2))
     ax.grid(color=GRID, linewidth=0.6, zorder=0)
     ax.legend(loc="upper left", fontsize=6.5, frameon=False)
     ax.text(0.98, 0.04, f"Brier score {brier:.3f}", transform=ax.transAxes, ha="right", fontsize=7, color=INK)

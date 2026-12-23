@@ -469,6 +469,7 @@ uv run python run_vlm_point.py sim 0 2 60
 # SmolVLM の答え（GPU）。次の指定でも実行：
 #   --model HuggingFaceTB/SmolVLM-Instruct
 #   --prompt informed
+uv pip install transformers torch
 uv run python run_vlm_point.py ask
 # 止め方の規則を確かめる追加の配置 240〜359
 RESULTS_DIR=results/height_holdout \
