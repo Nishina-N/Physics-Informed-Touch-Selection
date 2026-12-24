@@ -290,7 +290,8 @@ def box_part():
         mac(f"BoxHitUncVis{int(v)}", f"{S(box, 'hitunc', 0)[m].mean() * 100:.0f}\\%"); mac(f"BoxOursVis{int(v)}", f"{S(box, 'voi', 0)[m].mean() * 100:.0f}\\%")
     for ru in ("voi", "hitunc"):              # first touch aimed at the box: more than 12 mm past the back edge of the body
         far = np.array([box[ru][i]["steps"][0]["touch_rel_mm"] > box[ru][i]["body_mm"][1] + 12 for i in ids])
-        mac(f"Box{NAME[ru]}Far", f"{far.mean() * 100:.0f}\\%")
+        mac(f"Box{NAME[ru]}Far", f"{far.mean() * 100:.0f}\\%"); mac(f"Box{NAME[ru]}SD", f"{np.median([box[ru][i]['steps'][0]['body_front_sd_mm'] for i in ids]):.1f}\\,mm")
+    mac("BoxRandMovedMinBehind", f"{min(box['rand'][i]['steps'][0]['touch_rel_mm'] - box['rand'][i]['body_mm'][1] for i in ids if box['rand'][i]['steps'][0]['touch_moved_total_mm'] > 2):.0f}\\,mm")
     J = (M(box, "voi", 0) <= 1) & (M(box, "hitunc", 0) <= 1)       # neither first touch moved the part by more than 1 mm
     mac("BoxStillN", int(J.sum())); mac("BoxStillOurs", pct(S(box, "voi", 0)[J].mean() * 100)); mac("BoxStillHitUnc", pct(S(box, "hitunc", 0)[J].mean() * 100))
     K = (M(box, "voi", 1) <= 2) & (M(box, "hitunc", 1) <= 2)
