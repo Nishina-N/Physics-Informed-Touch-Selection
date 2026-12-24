@@ -73,6 +73,13 @@ Ours, one hit/no-hit touch & \MainVlmTouch \\
 
 Without knowledge of the part, SmolVLM-500M answered only A or F and SmolVLM-2.2B only F, so almost no part was lifted. We then gave the flange and body length ranges, the candidate distances, and the required margin in text, and the models chose middle points. But SmolVLM-2.2B answered only C or D, which is about as good as always choosing C (\VlmPtAlwaysC) or D (\VlmPtAlwaysD). The learned predictor uses the same camera estimate, and the predictor minus SmolVLM-2.2B was \VlmPtPredVsLarge. One hit/no-hit touch raised success further; compared with the predictor without touching, the difference was \MainVlmDiff. Both prompts are in \texttt{run\_vlm\_point.py}.
 
+\section{Details of the comparison of touch rules}\label{app:pairs}
+\input{table_pairs}
+
+Table~\ref{tab:pairs} gives the test results behind Sec.~\ref{sec:where}. After one touch, no two of the four combinations in Table~\ref{tab:split} differed significantly. \Ours{} minus \Fix{} was \MainDFixVisTwenty{} at a visible length of 20\,mm and \MainDFixVisTwentyFive{} at 25\,mm (after one touch, points with 95\% CI, 60 layouts each).
+
+The first touch of \Ours{} was outside the body (at least 3\,mm in front of the front edge or 5\,mm past the back edge) in \MainOursOutside{} of layouts. Because the finger is wide, its pad still caught a body edge in \MainOursObsPad{} of layouts. The finger landed on the flange in \MainOursObsFlange, on the table in \MainOursObsMiss, and with the fingertip center on the body in the rest.
+
 \section{Reproduction}\label{app:repro}
 Code, the trained predictor, all raw results, and videos are at \url{https://github.com/Nishina-N/Physics-Informed-Touch-Selection}. The environment is Python 3.11 with MuJoCo 3.14, mink 1.3, and scikit-learn 1.8.0 (locked in \texttt{uv.lock}).
 \begin{footnotesize}

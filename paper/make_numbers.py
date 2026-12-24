@@ -419,6 +419,34 @@ def split_model():
     mac("SplitMinPOne", f"{min(paired(S[a, 0], S[b, 0])[5] for a in keys.values() for b in keys.values() if a < b):.2f}")
 
 
+def pairs_table():
+    """Paired comparisons behind Sec. VI-A (appendix table), from the macros made above."""
+    M = dict(re.findall(r"^\\newcommand\{\\(\w+)\}\{(.*)\}$", "\n".join(MAC), re.M))
+    pat = re.compile(r"^(.+) points \(95\\% CI \[(.+)\]; discordant (\d+) vs\.\\ (\d+); McNemar \$p(.+)\$\)$")
+    R = [[("\\Ours{} $-$ \\Unc", 1, "MainDUncOne"), ("\\Ours{} $-$ \\Rand", 1, "MainDRandOne"), ("\\Ours{} $-$ \\HitUnc", 1, "MainDHitUncOne"),
+          ("\\Ours{} $-$ \\HitUnc", 2, "MainDHitUncTwo"), ("\\HitUnc{} $-$ \\Unc", 1, "MainHitVsUnc")],
+         [("\\Ours{} $-$ \\Fix", 1, "MainDFixOne"), ("\\Fix{} $-$ \\Unc", 1, "MainFixVsUnc")],
+         [("\\Ours{} $-$ \\Geom", 1, "MainDGeomOne"), ("\\Ours{} $-$ \\Geom", 2, "MainDGeomTwo"), ("\\Geom{} $-$ \\Unc", 1, "MainGeomVsUnc")],
+         [(("Grasp point: network $-$ rule (touch: rule)", "掴む点：NN $-$ 距離（触る点は距離）"), 2, "SplitDGraspTTwo"),
+          (("Grasp point: network $-$ rule (touch: network)", "掴む点：NN $-$ 距離（触る点は NN）"), 2, "SplitDGraspNTwo"),
+          (("Touch point: network $-$ rule (grasp: network)", "触る点：NN $-$ 距離（掴む点は NN）"), 2, "SplitDTouchNTwo"),
+          (("Touch point: network $-$ rule (grasp: rule)", "触る点：NN $-$ 距離（掴む点は距離）"), 2, "SplitDTouchTTwo")]]
+    for ja in (0, 1):
+        body = []
+        for g in R:
+            rows = []
+            for n, k, key in g:
+                d, c, w, l, p = pat.match(M[key]).groups()
+                rows.append(f"{n if isinstance(n, str) else n[ja]} & {k} & {d} [{c}] & {w} / {l} & ${p.lstrip('=')}$ \\\\")
+            body.append("\n".join(rows))
+        cap = ("Paired comparisons behind Sec.~\\ref{sec:where} (basic part, 240 layouts): difference in success (points) with 95\\% bootstrap CI, number of layouts where only the first or only the second succeeded, and exact McNemar $p$",
+               "\\ref{sec:where} 節の比較の詳細（基本の部品、240 配置）：成功率の差（ポイント）と 95\\% 信頼区間、片方だけが成功した配置の数（前者 / 後者）、McNemar の正確検定の $p$ 値。NN はニューラルネット、距離は距離ルール。")[ja]
+        head = ("Comparison & Touches & Difference & Only one & $p$", "比較 & 回数 & 差 & 片方だけ & $p$")[ja]
+        open(os.path.join(ROOT, "paper", "table_pairs" + ("_ja" if ja else "") + ".tex"), "w").write(
+            f"\\begin{{table*}}[t]\n\\caption{{{cap}}}\n\\label{{tab:pairs}}\n\\centering\n\\small\n\\begin{{tabular}}{{@{{}}lcccc@{{}}}}\n\\toprule\n{head} \\\\\n\\midrule\n"
+            + "\n\\midrule\n".join(body) + "\n\\bottomrule\n\\end{tabular}\n\\end{table*}\n")
+
+
 if __name__ == "__main__":
     for s in ("Main", "Rich"):
         by, ids, rules = touch_rules(s)
@@ -438,6 +466,8 @@ if __name__ == "__main__":
         if m:
             n, d, c, w, l, pv = m.groups()
             MAC.append(f"\\newcommand{{\\{n}Ja}}{{{d} ポイント（95\\% 信頼区間 [{c}]、片方だけ成功 {w} 対 {l}、McNemar {pv}）}}")
+            MAC.append(f"\\newcommand{{\\{n}Pt}}{{{d.lstrip('+').replace('$-$', '')}}}")      # size of the difference only, for the text
+    pairs_table()
     # accuracy of the camera initialization on the 240 layouts of the main comparison (tools/camera_accuracy.py)
     C = load("results/camera_accuracy.jsonl")
     if C:
