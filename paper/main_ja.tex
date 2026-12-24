@@ -375,8 +375,8 @@ C(0.95) & \MainCountCNineFive & \MainCountCNineFiveTouches & \MainCountCNineFive
 
 成功確率が較正されているとは、たとえば 0.9 と予測した把持が実際に約 90\% 成功することである。平均した成功確率は、実際の成功率におおむね沿い（図~\ref{fig:calib}）、Brier スコア（予測した確率と結果の差の2乗の平均で、小さいほど良い）は \MainBrier{} であった。予測 0.9 以上が把持の \MainCalibHiShare{} を占め、その \MainCalibHiObs{} が成功した。0.6 未満の予測（\MainCalibLoN 回）は、成功が \MainCalibLoObs{} だけで、予測が実際より高かった。$v=10$\,mm で1回触った後の予測も、同じく実際より高かった（\ref{sec:count} 節）。学習データと同じ分布の確認用データでは、Brier スコアは 0.044 である。
 
-\subsection{失敗したときの部品の動きと、かかる時間}\label{sec:cost}
-失敗した把持では、手を引き出すときに部品を引きずるか弾くため、部品がしばしば大きく動いた。触る回数の実験では、失敗 \MainBranchFailN 回の \MainBranchFailMoved{} で部品が 10\,mm より大きく動いた（中央値 \MainBranchFailMedian）。240 配置の比較（\Ours、\Unc、\Rand、1回触った後と2回触った後の両方）では、失敗 \MainFailN 回の \MainFailMoved{} で 10\,mm より大きく動いた（中央値 \MainFailMedian）。基本の部品では、触る動作で部品が動くのはずっと小さく、指の接近と引き上げを含む1回の動作全体で、中央値 \MainTouchMovedMedian、最大 \MainTouchMovedTotal{} であった（表~\ref{tab:rules} のすべての規則、それぞれ2回）。触った後は、腕を天板の外へ出して入れ直すのではなく、天板の下に置いたままにする。この動きで、開始から掴み終わる（2秒保持の終わり）までの時間の中央値は、1回触る場合 \MainTimeOne、2回触る場合 \MainTimeTwo{} であった（\MainTimeN 配置、\Ours）。
+\subsection{失敗したときと触ったときの部品の動き}\label{sec:cost}
+失敗した把持では、手を引き出すときに部品を引きずるか弾くため、部品がしばしば大きく動いた。触る回数の実験では、失敗 \MainBranchFailN 回の \MainBranchFailMoved{} で部品が 10\,mm より大きく動いた（中央値 \MainBranchFailMedian）。240 配置の比較（\Ours、\Unc、\Rand、1回触った後と2回触った後の両方）では、失敗 \MainFailN 回の \MainFailMoved{} で 10\,mm より大きく動いた（中央値 \MainFailMedian）。基本の部品では、触る動作で部品が動くのはずっと小さく、指の接近と引き上げを含む1回の動作全体で、中央値 \MainTouchMovedMedian、最大 \MainTouchMovedTotal{} であった（表~\ref{tab:rules} のすべての規則、それぞれ2回）。
 
 \section{考察と限界}\label{sec:disc}
 
