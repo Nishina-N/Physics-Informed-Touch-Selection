@@ -1,6 +1,8 @@
 """触る点の選び方の比較：同じ配置で、1回目・2回目に触る点を3通りの規則で選び、その時点で掴んだ結果を比べる。
   voi : 触った後の最良の成功確率の期待値が最大の点（本研究）
   unc : 部品がそこにあるかどうかの確率 p の分散 p(1−p) が最大の点（Act-VH と同じ「形の不確かさが最大」の考え方）
+  hitunc: 指の幅も含めて予測した当たりの確率 p の分散 p(1−p) が最大の点（TSEL_RULES=hitunc で実行）
+        比べ方（実行前に決めた）：主な設定・240配置で、1回触った後の voi との差を主な結果とし、2回触った後も示す
   rand: 候補から一様に選ぶ
   geom: voi と同じ先読みだが、成功確率に学習した予測器を使わず、幾何の規則（本体の縁から余裕の内側なら成功）を使う。
         触る点も掴む点もこの規則で選ぶ（簡単な見積もりと細かい見積もりの比較）
@@ -40,6 +42,9 @@ def choose(rule, est, gc_, tc, rng):
         v = [occupancy(est, x, y) for x, y in tc]
         v = [p * (1 - p) for p in v]
         return tc[int(np.argmax(v))]
+    if rule == "hitunc":                              # 指の幅も含めた当たりの確率 p が最も五分五分の点（結果の不確かさが最大）
+        p = np.array([(F.touch_lik(est, x, y, F.CENTER) + F.touch_lik(est, x, y, F.OTHER)).mean() for x, y in tc])
+        return tc[int(np.argmax(p * (1 - p)))]
     return tc[rng.integers(len(tc))]
 
 
