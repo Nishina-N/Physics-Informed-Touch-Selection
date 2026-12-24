@@ -20,6 +20,8 @@ CUBE_CONDIM = 4        # 立方体の接触の次元（4＝ねじり摩擦あり
 
 
 FLANGE_H = 0.004       # 部品の手前の低いフランジの高さ[m]
+BOX_W = 0.060          # 奥に付ける箱の幅[m]（指の開きより広く、挟めない）
+BOX_DENSITY = 60.0     # 箱の密度[kg/m^3]（中が空の樹脂の箱を想定し、中身の詰まった部品の1/10）
 
 
 def build(cube_sizes=(0.05, 0.02), lengths=None, parts=None):
@@ -72,6 +74,14 @@ def build(cube_sizes=(0.05, 0.02), lengths=None, parts=None):
                        size=[fl / 2, s / 2, FLANGE_H / 2],
                        pos=[-L / 2 - part[0] + fl / 2, 0, -s / 2 + FLANGE_H / 2],
                        density=DENSITY, rgba=rgba, friction=[0.5, 0.005, 0.0001], condim=CUBE_CONDIM)
+        if part is not None and len(part) == 4:         # (flange, body, gap, box)：本体の奥に低い板 gap と、挟めない箱 box をつなぐ
+            gap, bl = part[2], part[3]
+            b.add_geom(name=name + "_plate", type=mujoco.mjtGeom.mjGEOM_BOX,
+                       size=[(gap + 0.002) / 2, s / 2, FLANGE_H / 2], pos=[L / 2 + gap / 2, 0, -s / 2 + FLANGE_H / 2],
+                       density=DENSITY, rgba=rgba, friction=[0.5, 0.005, 0.0001], condim=CUBE_CONDIM)
+            b.add_geom(name=name + "_box", type=mujoco.mjtGeom.mjGEOM_BOX,
+                       size=[bl / 2, BOX_W / 2, s / 2], pos=[L / 2 + gap + bl / 2, 0, 0],
+                       density=BOX_DENSITY, rgba=[0.35, 0.5, 0.75, 1], friction=[0.5, 0.005, 0.0001], condim=CUBE_CONDIM)
     return spec
 
 

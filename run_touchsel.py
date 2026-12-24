@@ -32,7 +32,11 @@ N_TOUCH = 2
 def occupancy(parts, x, y):
     """点 (x,y) の真下に本体があると考える粒子の割合。"""
     a, b = F.axial(parts, x, y)
-    return ((a >= parts[:, 3]) & (a <= parts[:, 3] + parts[:, 4]) & (np.abs(b) <= F.W / 2)).mean()
+    on = (a >= parts[:, 3]) & (a <= parts[:, 3] + parts[:, 4]) & (np.abs(b) <= F.W / 2)
+    if parts.shape[1] == 7:                                                       # 奥に箱がある部品では、箱も「物がある」に数える
+        a0 = parts[:, 3] + parts[:, 4] + parts[:, 5]
+        on |= (a >= a0) & (a <= a0 + parts[:, 6]) & (np.abs(b) <= bs.BOX_W / 2)
+    return on.mean()
 
 
 def choose(rule, est, gc_, tc, rng):
@@ -48,9 +52,22 @@ def choose(rule, est, gc_, tc, rng):
     return tc[rng.integers(len(tc))]
 
 
+PART_BOX = os.environ.get("PART_BOX") == "1"          # 本体の奥に、挟めない箱（位置と長さは不明）が付いた部品で試す
+GAP_R, BOX_R = (0.025, 0.045), (0.010, 0.030)         # 本体と箱の間の板の長さ、箱の長さ[m]
+TOUCH_HI = 0.137 if PART_BOX else 0.055               # 触る点の候補の奥の端[m]（部品の奥の縁の12mm先まで）
+
+
+def box_dims(i):
+    r = np.random.default_rng(70000 + i)
+    return r.uniform(*GAP_R), r.uniform(*BOX_R)
+
+
 def trial(i, rule, pred):
     lay = RB.layout(i); rng = np.random.default_rng(5000 + i); rr = np.random.default_rng(9000 + i)
-    s = S.ShelfSim(RB.W, visible=lay["vis"], part=(lay["fl"], lay["L"]), dxy=(0, lay["dy"]), yaw_deg=lay["yaw"])
+    s = S.ShelfSim(RB.W, visible=lay["vis"], part=(lay["fl"], lay["L"]) + (box_dims(i) if PART_BOX else ()), dxy=(0, lay["dy"]), yaw_deg=lay["yaw"])
+    if PART_BOX:
+        for suf in ("_plate", "_box"):
+            s.m.geom_friction[s.m.geom(s.cube + suf).id, 0] = lay["mu"]
     RB.apply_phys(s, lay)
     if rule == "geom":
         F._PRED = None                                # 成功確率は幾何の規則（partfilter.prob_matrix）
@@ -69,11 +86,14 @@ def trial(i, rule, pred):
         est[:, 3], est[:, 4] = FIX_SHAPE; seen = None
     else:
         est, seen = P.refine_part_depth(est, cam, dep, cm, ztab, s.front_x, bs.TABLE_TOP_Z + bs.SHELF_H, RB.FL_R, rng)
+    if PART_BOX:                                      # 箱はカメラから見えないので、長さの範囲から一様に引く
+        rb = np.random.default_rng(71000 + i)
+        est = np.column_stack([est, rb.uniform(*GAP_R, len(est)), rb.uniform(*BOX_R, len(est))])
     R = d.body(s.cube).xmat.reshape(3, 3)
     front = d.body(s.cube).xpos + R @ np.array([-(lay["fl"] + lay["L"] / 2), 0, 0])
     steps = []
     for k in range(1, N_TOUCH + 1):
-        gc_ = F.axis_points(est); tc = F.axis_points(est, step=0.003)
+        gc_ = F.axis_points(est); tc = F.axis_points(est, step=0.003, hi=TOUCH_HI)
         F._PRED = touch_model
         tx, ty = choose(rule, est, gc_, tc, rr)
         r = s.touch([tx, ty])

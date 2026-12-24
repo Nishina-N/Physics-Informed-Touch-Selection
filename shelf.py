@@ -114,7 +114,7 @@ class ShelfSim:
         visible はフランジの上面が見える長さ。剛体の原点（c0）は本体の中心。"""
         self.part = part
         if part is not None:
-            self.flange_len, length = part
+            self.flange_len, length = part[:2]       # 4つ組なら、残りは奥の板と箱の長さ
         self.size, self.length = size, (size if length is None else length)
         if visible is not None:
             top_h = bs.FLANGE_H if part is not None else size
@@ -301,7 +301,7 @@ class ShelfSim:
         on_cube = hit == self.cube
         dist_tip = float(np.linalg.norm(loc - TIP_CENTER)) if loc is not None else None
         obs = 0 if not on_cube else (1 if dist_tip <= TIP_RADIUS else 2)   # 0外れ／1指先の中央で当たり／2それ以外で当たり
-        if on_cube and hit_geom is not None and hit_geom.endswith("_flange"):
+        if on_cube and hit_geom is not None and hit_geom.endswith(("_flange", "_plate")):
             obs = 3                                                   # 3フランジに当たり（本体より低い）
         res = dict(hit=on_cube, obs=obs, partner=hit, tip_dist_mm=None if dist_tip is None else dist_tip * 1000,
                    loc_mm=None if loc is None else [float(v * 1000) for v in loc],

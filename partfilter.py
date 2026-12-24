@@ -43,6 +43,11 @@ def touch_lik(parts, x, y, obs):
     rest = 1 - body_pad_f - body_tip - body_pad_b
     on_fl = _sig(a) * (1 - _sig(u - B_PAD_FRONT))              # フランジの上（本体の角に指が届く手前まで）
     p = {CENTER: body_tip * inside, OTHER: (body_pad_f + body_pad_b) * inside, FLANGE: np.minimum(on_fl, rest) * inside}
+    if parts.shape[1] == 7:                                   # 奥に箱がある部品：列5・6＝本体と箱の間の板の長さ、箱の長さ
+        import build_scene as bs
+        ub = v - parts[:, 5]; vb = ub - parts[:, 6]           # 箱の手前・奥の縁を基準にした位置。縁での当たり方は本体と同じとする
+        box = _sig(ub - B_PAD_FRONT) * (1 - _sig(vb - B_PAD_BACK)) * _sig(bs.BOX_W / 2 + LAT_TOUCH - np.abs(b))
+        p[OTHER] = np.minimum(p[OTHER] + box, 1 - p[CENTER])
     p[MISS] = np.clip(1 - p[CENTER] - p[OTHER] - p[FLANGE], 0, 1)
     return EPS / 4 + (1 - EPS) * p[obs]
 
@@ -107,7 +112,7 @@ def update(parts, x, y, obs, rng):
     """触った結果（シミュレーションの観測 0〜3）で重みを付けて再標本化する。OBS_MODE の粒度に丸めてから使う。"""
     w = obs_lik(parts, x, y, group_of(obs)); w = w / w.sum()
     idx = rng.choice(len(parts), len(parts), p=w)
-    out = parts[idx] + rng.normal(0, [0.0003, 0.0003, np.radians(0.5), 0.0003, 0.0003], parts.shape)
+    out = parts[idx] + rng.normal(0, [0.0003, 0.0003, np.radians(0.5)] + [0.0003] * (parts.shape[1] - 3), parts.shape)
     return out
 
 
