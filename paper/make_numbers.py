@@ -241,6 +241,7 @@ def obs_table():
             mac(f"GeoGain{NAME[ru]}{kn}", full(paired(S("Main", ru, k), S("Geo", ru, k))))
             mac(f"CleanGain{NAME[ru]}{kn}", full(paired(S("Clean", ru, k), S("Main", ru, k))))
     for s_ in ("Geo", "Clean", "Mid"):
+        mac(f"{s_}DUncOneCI", ci(paired(S(s_, "voi", 0), S(s_, "unc", 0))))
         for ru in ("voi", "unc"):
             for k, kn in ((0, "One"), (1, "Two")):
                 mac(f"{s_}{NAME[ru]}{kn}", pct(S(s_, ru, k).mean() * 100))
@@ -280,7 +281,7 @@ def box_part():
                 for k, kn in ((0, "One"), (1, "Two")):
                     mac(f"{dn}{n}{kn}", pct(S(D, ru, k).mean() * 100))
                     if ru != "voi":
-                        mac(f"{dn}D{n}{kn}", full(paired(S(D, "voi", k), S(D, ru, k))))
+                        t = paired(S(D, "voi", k), S(D, ru, k)); mac(f"{dn}D{n}{kn}", full(t)); mac(f"{dn}D{n}{kn}CI", ci(t))
         mac(f"{dn}HitVsUnc", full(paired(S(D, "hitunc", 0), S(D, "unc", 0))))
     mac("MainHitUncHit", f"{np.mean([base['hitunc'][i]['steps'][0]['obs_used'] == 1 for i in ids]) * 100:.0f}\\%")
     mac("MainUncHit", f"{np.mean([base['unc'][i]['steps'][0]['obs_used'] == 1 for i in ids]) * 100:.0f}\\%")
