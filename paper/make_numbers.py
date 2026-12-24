@@ -133,6 +133,8 @@ def touch_rules(setting):
     mv = np.array([s["moved_mm"] for s in F if s.get("moved_mm") is not None])
     mac(f"{P}FailN", len(F)); mac(f"{P}FailMoved", f"{(mv > 10).mean() * 100:.0f}\\%"); mac(f"{P}FailMedian", f"{np.median(mv):.0f}\\,mm")
     tm = [s["touch_moved_total_mm"] for i in ids for ru in rules for s in by[i][ru]["steps"] if s.get("touch_moved_total_mm") is not None]
+    if P == "Main":
+        tm += [s["touch_moved_total_mm"] for r in load("results/height/tselhitunc_*.jsonl") for s in r["steps"]]
     if tm:
         mac(f"{P}TouchMovedTotal", f"{max(tm):.1f}\\,mm"); mac(f"{P}TouchMovedMedian", f"{np.median(tm):.2f}\\,mm")
     # time to a completed grasp (every 12th layout, Ours)
@@ -288,10 +290,11 @@ def box_part():
     for v in VIS:
         m = np.array([box["voi"][i]["vis"] == v for i in ids])
         mac(f"BoxHitUncVis{int(v)}", f"{S(box, 'hitunc', 0)[m].mean() * 100:.0f}\\%"); mac(f"BoxOursVis{int(v)}", f"{S(box, 'voi', 0)[m].mean() * 100:.0f}\\%")
+    cosy = {r["i"]: np.cos(np.radians(r["yaw_true_deg"])) for r in load("results/camera_accuracy.jsonl")}   # shelf depth -> part axis
     for ru in ("voi", "hitunc"):              # first touch aimed at the box: more than 12 mm past the back edge of the body
-        far = np.array([box[ru][i]["steps"][0]["touch_rel_mm"] > box[ru][i]["body_mm"][1] + 12 for i in ids])
+        far = np.array([box[ru][i]["steps"][0]["touch_rel_mm"] / cosy[i] > box[ru][i]["body_mm"][1] + 12 for i in ids])
         mac(f"Box{NAME[ru]}Far", f"{far.mean() * 100:.0f}\\%"); mac(f"Box{NAME[ru]}SD", f"{np.median([box[ru][i]['steps'][0]['body_front_sd_mm'] for i in ids]):.1f}\\,mm")
-    mac("BoxRandMovedMinBehind", f"{min(box['rand'][i]['steps'][0]['touch_rel_mm'] - box['rand'][i]['body_mm'][1] for i in ids if box['rand'][i]['steps'][0]['touch_moved_total_mm'] > 2):.0f}\\,mm")
+    mac("BoxRandMovedMinBehind", f"{min(box['rand'][i]['steps'][0]['touch_rel_mm'] / cosy[i] - box['rand'][i]['body_mm'][1] for i in ids if box['rand'][i]['steps'][0]['touch_moved_total_mm'] > 2):.0f}\\,mm")
     J = (M(box, "voi", 0) <= 1) & (M(box, "hitunc", 0) <= 1)       # neither first touch moved the part by more than 1 mm
     mac("BoxStillN", int(J.sum())); mac("BoxStillOurs", pct(S(box, "voi", 0)[J].mean() * 100)); mac("BoxStillHitUnc", pct(S(box, "hitunc", 0)[J].mean() * 100))
     K = (M(box, "voi", 1) <= 2) & (M(box, "hitunc", 1) <= 2)

@@ -10,7 +10,7 @@
 
 Near and under the board, the hand moves along straight lines split into waypoints: 15 by default, one per 1\,mm step when the finger moves down to touch, and 12 when it lifts. Each waypoint is solved by mink~\cite{zakka2024mink}, and joint targets are interpolated linearly in time. In free space (the approach in front of the board and changes of wrist orientation), inverse kinematics is solved once and the joints are interpolated.
 
-\textbf{Physics randomization.} For each layout we draw three values. The friction coefficient $\mu\sim U[0.3,1.0]$ is set on the fingers and the part (MuJoCo uses the larger of the two contacting values). The part mass and inertia are scaled by $U[0.7,1.3]$, and the position gains of the hand actuators by $U[0.8,1.2]$.
+\textbf{Physics randomization.} For each layout we draw three values. The friction coefficient $\mu\sim U[0.3,1.0]$ is set on the fingers and the part (MuJoCo uses the larger of the two contacting values). The part mass and inertia are scaled by $U[0.7,1.3]$, and the position gains of the hand actuators by $U[0.8,1.2]$. After changing the mass, we recompute MuJoCo's derived constants.
 
 \textbf{Camera model.} Segmentation starts from the simulator's ground truth. We shrink or grow the mask by one pixel (probability 1/3 each; otherwise unchanged) and then flip 30\% of the boundary pixels. Depth noise follows the D435i model $\sigma(z)=z^2\cdot0.08/(f b)$ with baseline $b=50$\,mm.
 
@@ -29,7 +29,7 @@ Table~\ref{tab:sweep} shows touches on a part of known shape (flange 20\,mm, bod
 In simulation, the outcome can also be determined by checking directly what the finger touched. This counts a pad that grazes the back edge as a hit up to about 14\,mm past the edge, while the observation model switches at 12\,mm. Using the height instead changed \HeightFlips{} of the \HeightTouches{} touches by \Ours, mostly about 9--14\,mm past the back edge. When the contact was checked directly, \Ours{} reached \GeoOursOne{} after one touch and \GeoOursTwo{} after two. Using the height gave higher success after two touches (\GeoGainOursTwo), probably because it agrees with the switching point assumed in the estimator (12\,mm past the back edge). For the four reference outcomes, the fingertip height also separates \textsc{body-center} (18.5--19.6\,mm) from \textsc{body-other} (2.3--17.5\,mm), but where one changes to the other, the two heights differ by only about 1\,mm.
 
 \begin{table}[h]
-\caption{Touch outcome, contact height, and fingertip height at contact (or at the floor for a miss) along the part axis}
+\caption{Touch outcome, contact height, and fingertip height at contact (or on the table for a miss) along the part axis}
 \label{tab:sweep}
 \centering
 \footnotesize
@@ -118,4 +118,4 @@ RESULTS_DIR=results/height_holdout \
 # (OBS_MODE=4, results/)
 \end{verbatim}
 \end{footnotesize}
-\texttt{paper/make\_numbers.py} regenerates every number and table in the paper from the stored results, and \texttt{paper/make\_figures.py} the result figures. \texttt{train\_predictor.py} reproduces \texttt{predictor.pkl}. Fixed random seeds make reruns match the stored results. In the code, \Ours, \HitUnc, \Unc, \Rand, \Geom, and \Fix{} are called \texttt{voi}, \texttt{hitunc}, \texttt{unc}, \texttt{rand}, \texttt{geom}, and \texttt{fixshape}. With the main settings, \texttt{view\_trial.py 56 --rule voi} shows the trial in Fig.~\ref{fig:layout56}.
+\texttt{paper/make\_numbers.py} regenerates the success rates, their differences, and the result tables from the stored results. The touch sweep (Table~\ref{tab:sweep}) and a few values quoted in the text were computed separately. \texttt{paper/make\_figures.py} redraws the result figures. \texttt{train\_predictor.py} reproduces \texttt{predictor.pkl}. Fixed random seeds make reruns match the stored results. In the code, \Ours, \HitUnc, \Unc, \Rand, \Geom, and \Fix{} are called \texttt{voi}, \texttt{hitunc}, \texttt{unc}, \texttt{rand}, \texttt{geom}, and \texttt{fixshape}. With the main settings, \texttt{view\_trial.py 56 --rule voi} shows the trial in Fig.~\ref{fig:layout56}.
