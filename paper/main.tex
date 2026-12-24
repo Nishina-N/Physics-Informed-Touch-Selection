@@ -106,10 +106,14 @@ The robot's belief, that is, which values of $\theta$ it considers likely, is a 
 \end{figure*}
 
 \subsection{Initialization from the camera}\label{sec:init}
-The part is only about 20 pixels wide in the image, so small segmentation errors at its boundary change the mask more than moderate changes in yaw or body position. We therefore take the yaw and, when it is visible, the body front edge from depth, and use the mask only for the position.
-(i) \emph{Yaw}: We take points at flange height (1.5--7\,mm above the table), split them into 2\,mm lateral strips, and take the nearest point in each strip (5th percentile). A line through these points gives the front-edge direction.
-(ii) \emph{Position}: We draw 3,000 candidates from a prior (Appendix~\ref{app:setup}). For each, we project the flange and body boxes, remove what the board and robot hide, and compare this expected visible region with the observed mask, ignoring a one-pixel boundary. We then draw 200 particles with weights $\exp(-(e-e_{\min})/T)$, where the mismatch $e$ is the number of pixels that disagree divided by the number of observed part pixels, $e_{\min}$ is its smallest value, and $T=0.05$.
-(iii) \emph{Body}: If some depth points are higher than 10\,mm, the body is visible, and we set $\ell_f$ from the nearest such point along the axis (30th percentile). If there are no such points, the board hides the body. The body cannot be where the camera would see a point 10\,mm high, so we resample $\ell_f$ uniformly behind that area. $\ell_b$ keeps its prior.
+The camera gives two kinds of information: the pixels that show the part (the mask) and the distance to each pixel (the depth). We estimate the part's position from the mask. However, the part is only about 20 pixels wide, so even small errors at the mask boundary hide differences in yaw. We therefore take the yaw, and whether the body is visible, from the depth. Appendix~\ref{app:setup} gives the details.
+
+(i) \emph{Yaw}: From the depth, we take points along the front edge of the flange and fit a line. The slope of this line gives the yaw of the part.
+
+(ii) \emph{Position}: We make 3,000 candidates with different positions and shapes, and compute how each would look to the camera if it were under the board. We compare this with the actual mask and draw 200 particles, choosing candidates that match better with higher probability.
+
+(iii) \emph{Body}: If the depth shows points higher than the flange, the body is visible, and we set its front edge from these points. If not, the body is somewhere the board hides. We then redraw the flange length uniformly within the range where the body would be hidden.
+
 On the 240 layouts of the main comparison, the estimated part yaw was off by \CamYawMean{} on average (\CamYawPNinetyFive{} at the 95th percentile, \CamYawMax{} at most). The front-face position was off by \CamFrontMean{} on average (\CamFrontPNinetyFive{} at the 95th percentile).
 
 \subsection{Learned grasp success for each shape candidate}\label{sec:pred}
