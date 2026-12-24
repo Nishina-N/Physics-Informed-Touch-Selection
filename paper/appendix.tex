@@ -16,6 +16,8 @@ Near and under the board, the hand moves along straight lines split into waypoin
 
 \textbf{Particle filter.} We draw 3,000 candidates from a prior centered on the nominal part position in Table~\ref{tab:setup}. The layouts vary around this position in yaw and lateral offset, but not in distance from the robot. The front-face position is $\mathcal{N}(\text{prior},\,(30\,\text{mm})^2)$ in depth and $\mathcal{N}(\text{prior},\,(15\,\text{mm})^2)$ laterally, and the yaw is $\mathcal{N}(\hat\psi,\,(3.5^\circ)^2)$ around the depth-based estimate. The lengths are $\ell_f\sim U[10,30]$\,mm and $\ell_b\sim U[12,20]$\,mm. With a matching temperature of $T=0.05$, we draw 200 particles and perturb them slightly (0.5\,mm, 1$^\circ$). After each touch, we resample them with a smaller perturbation (0.3\,mm, 0.5$^\circ$). Grasp points lie every 1\,mm and touch points every 3\,mm, from 0 to 55\,mm behind the mean front face.
 
+\textbf{Part with a box.} The plate and the box have the lengths given in Sec.~\ref{sec:setup}. The box has a density of 60\,kg/m$^3$, one tenth of the rest of the part. Each particle has two more values, the lengths of the plate and the box, drawn uniformly from their ranges and updated by the touches like the other lengths. In the observation model, the box gives a \textsc{hit} over the same 11\,mm in front and 12\,mm behind as the body, and touch points extend to 137\,mm so that they cover the whole part. Grasp points still extend to 55\,mm. The network does not see the box. The plan written before the experiment is \texttt{results/box/PLAN.md} in the repository.
+
 \textbf{Predictor training.} Each of the 8,000 training grasps draws a layout as above and pinches the true shape at axial position $a\sim U[\ell_f-6\,\text{mm},\ \ell_f+\ell_b+4\,\text{mm}]$, with lateral offset $U[-8,8]$\,mm and height error $\mathcal{N}(0,(1\,\text{mm})^2)$. Overall, 48\% of these grasps succeeded. The MLP has two hidden layers of 64 units ($\alpha=10^{-3}$, early stopping), and its features are in millimeters and degrees and are standardized. Trained on the first 80\% and tested on the last 20\% (1,600 grasps), it reached an accuracy of 0.943 and a Brier score of 0.044. The released model is retrained on all 8,000 grasps.
 
 \section{Four touch outcomes}\label{app:obs4}
@@ -88,11 +90,15 @@ uv run python gen_grasp_data.py 0 2 8000  # hours
 # main setting: hit/no-hit from fingertip height
 export OBS_MODE=2 OBS_HEIGHT=5.5 OBS_NOISE=1 \
   RESULTS_DIR=results/height
-for R in voi,unc,rand geom fixshape \
-  geomtouch geomgrasp; do
+for R in voi,unc,rand hitunc geom \
+  fixshape geomtouch geomgrasp; do
   TSEL_RULES=$R uv run python run_touchsel.py \
     0 2 240 predictor.pkl; done
 uv run python run_branch.py 0 2 120 predictor.pkl
+# part with a box
+PART_BOX=1 RESULTS_DIR=results/box \
+  TSEL_RULES=voi,hitunc,unc,rand uv run python \
+  run_touchsel.py 0 2 240 predictor.pkl
 uv run python tools/camera_accuracy.py 0 240
 uv run python tools/yaw_noise.py 0 240
 uv run python run_vlm_compare.py 0 2 60
@@ -112,4 +118,4 @@ RESULTS_DIR=results/height_holdout \
 # (OBS_MODE=4, results/)
 \end{verbatim}
 \end{footnotesize}
-\texttt{paper/make\_numbers.py} regenerates every number and table in the paper from the stored results, and \texttt{paper/make\_figures.py} the result figures. \texttt{train\_predictor.py} reproduces \texttt{predictor.pkl}. Fixed random seeds make reruns match the stored results. With the main settings, \texttt{view\_trial.py 56 --rule voi} shows the trial in Fig.~\ref{fig:layout56}.
+\texttt{paper/make\_numbers.py} regenerates every number and table in the paper from the stored results, and \texttt{paper/make\_figures.py} the result figures. \texttt{train\_predictor.py} reproduces \texttt{predictor.pkl}. Fixed random seeds make reruns match the stored results. In the code, \Ours, \HitUnc, \Unc, \Rand, \Geom, and \Fix{} are called \texttt{voi}, \texttt{hitunc}, \texttt{unc}, \texttt{rand}, \texttt{geom}, and \texttt{fixshape}. With the main settings, \texttt{view\_trial.py 56 --rule voi} shows the trial in Fig.~\ref{fig:layout56}.

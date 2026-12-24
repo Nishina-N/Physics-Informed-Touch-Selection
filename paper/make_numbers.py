@@ -20,7 +20,7 @@ ROOT = os.path.join(os.path.dirname(__file__), "..")
 VIS = (10.0, 15.0, 20.0, 25.0)
 SETTINGS = {"Main": "results/height", "Clean": "results/height_nonoise", "Geo": "results/obs2", "Mid": "results/obs3", "Rich": "results"}
 RULES = ("voi", "unc", "rand", "geom", "fixshape")
-NAME = {"voi": "Ours", "unc": "Unc", "rand": "Rand", "geom": "Geom", "fixshape": "Fix"}
+NAME = {"voi": "Ours", "unc": "Unc", "rand": "Rand", "geom": "Geom", "fixshape": "Fix", "hitunc": "HitUnc"}
 MAC = []
 
 
@@ -134,7 +134,7 @@ def touch_rules(setting):
     mac(f"{P}FailN", len(F)); mac(f"{P}FailMoved", f"{(mv > 10).mean() * 100:.0f}\\%"); mac(f"{P}FailMedian", f"{np.median(mv):.0f}\\,mm")
     tm = [s["touch_moved_total_mm"] for i in ids for ru in rules for s in by[i][ru]["steps"] if s.get("touch_moved_total_mm") is not None]
     if tm:
-        mac(f"{P}TouchMovedTotal", f"{max(tm):.1f}\\,mm")
+        mac(f"{P}TouchMovedTotal", f"{max(tm):.1f}\\,mm"); mac(f"{P}TouchMovedMedian", f"{np.median(tm):.2f}\\,mm")
     # time to a completed grasp (every 12th layout, Ours)
     sub = [i for i in ids if i % 12 == 0]
     for k, kn in ((0, "One"), (1, "Two")):
@@ -145,9 +145,10 @@ def touch_rules(setting):
 
 def rules_table(by, ids):
     rows = [("voi", "yes", "grasp (lookahead)", "network"), ("geom", "yes", "grasp (lookahead)", "distance rule"),
-            ("fixshape", "no (nominal)", "grasp (lookahead)", "network"), ("unc", "yes", "shape uncertainty", "network"),
+            ("fixshape", "no (mid-range)", "grasp (lookahead)", "network"), ("hitunc", "yes", "outcome uncertainty", "network"), ("unc", "yes", "shape uncertainty", "network"),
             ("rand", "yes", "random", "network")]
-    S = lambda ru, k: np.array([by[i][ru]["steps"][k]["success"] for i in ids], float)
+    hu = {r["i"]: r for r in load("results/height/tselhitunc_*.jsonl")}
+    S = lambda ru, k: np.array([(hu[i] if ru == "hitunc" else by[i][ru])["steps"][k]["success"] for i in ids], float)
     body = []
     for ru, shp, crit, model in rows:
         diff = "---" if ru == "voi" else ci(paired(S("voi", 0), S(ru, 0)))
@@ -157,7 +158,7 @@ def rules_table(by, ids):
            f"after one and two touches ({len(ids)} paired layouts). The last column is \\Ours{{}} minus the rule after one touch, with a 95\\% bootstrap CI.}}\n"
            "\\label{tab:rules}\n\\centering\n\\small\n\\begin{tabular}{@{}lllllll@{}}\n\\toprule\n"
            "Rule & Hidden shape estimated & Touch criterion & Success model & 1 touch & 2 touches & \\Ours{} $-$ rule \\\\\n\\midrule\n"
-           + "\n".join(body).replace("\\Rand{}", "\\Rand").replace("\\Unc{}", "\\Unc").replace("\\Geom{}", "\\Geom").replace("\\Fix{}", "\\Fix").replace("\\Ours{}", "\\Ours")
+           + "\n".join(body).replace("\\Rand{}", "\\Rand").replace("\\Unc{}", "\\Unc").replace("\\HitUnc{}", "\\HitUnc").replace("\\Geom{}", "\\Geom").replace("\\Fix{}", "\\Fix").replace("\\Ours{}", "\\Ours")
            + "\n\\bottomrule\n\\end{tabular}\n\\end{table*}\n")
     open(os.path.join(ROOT, "paper", "table_rules.tex"), "w").write(tab)
 
@@ -224,12 +225,12 @@ def branch(setting):
 def obs_table():
     """Same layouts, Ours and MaxUnc, with 2, 3 and 4 touch outcomes."""
     order = ("Main", "Clean", "Geo", "Mid", "Rich")
-    shown = ("Main", "Clean", "Rich")                  # rows of the table; Geo is discussed in the appendix, Mid is not reported
+    shown = ("Main", "Clean", "Geo", "Rich")           # rows of the table; Mid is not reported
     sets = {s: tsel(s) for s in order}
     ids = sorted(set.intersection(*[set(i for i, v in sets[s].items() if {"voi", "unc"} <= set(v)) for s in sets]))
     S = lambda s, ru, k: np.array([sets[s][i][ru]["steps"][k]["success"] for i in ids], float)
     label = {"Main": "Hit/no-hit, fingertip height, 1\\,mm reading error (main)", "Clean": "Hit/no-hit, fingertip height, exact",
-             "Geo": "Hit/no-hit, contacted geometry", "Mid": "3: miss / body / flange", "Rich": "Four outcomes, contact checked in the simulator (reference)"}
+             "Geo": "Hit/no-hit, contact checked in the simulator", "Mid": "3: miss / body / flange", "Rich": "Four outcomes, contact checked in the simulator (reference)"}
     rows = []
     for s in shown:
         rows.append(f"{label[s]} & {pct(S(s, 'voi', 0).mean() * 100)} & {pct(S(s, 'voi', 1).mean() * 100)} & "
@@ -253,6 +254,51 @@ def obs_table():
            "Outcomes & \\multicolumn{2}{c}{\\Ours} & \\multicolumn{2}{c}{\\Unc} & Difference \\\\\n & 1 & 2 & 1 & 2 & (1 touch) \\\\\n\\midrule\n"
            + "\n".join(rows) + "\n\\bottomrule\n\\end{tabular}\n\\end{table}\n")
     open(os.path.join(ROOT, "paper", "table_obs.tex"), "w").write(tab)
+
+
+def box_part():
+    """MaxUnc-Hit on the basic part (results/height) and all rules on the part with a non-graspable box (results/box; plan in results/box/PLAN.md)."""
+    base = {}
+    for pat in ("tsel_*.jsonl", "tselhitunc_*.jsonl"):
+        for r in load(f"results/height/{pat}"):
+            base.setdefault(r["rule"], {})[r["i"]] = r
+    box = {}
+    for r in load("results/box/tsel*.jsonl"):
+        box.setdefault(r["rule"], {})[r["i"]] = r
+    ids = sorted(base["voi"])
+    rules = ("voi", "hitunc", "unc", "rand")
+    assert all(sorted(D[ru]) == ids for D in (base, box) for ru in rules)
+    S = lambda D, ru, k: np.array([D[ru][i]["steps"][k]["success"] for i in ids], float)
+    M = lambda D, ru, k: np.array([max(s["touch_moved_total_mm"] for s in D[ru][i]["steps"][:k + 1]) for i in ids])
+    rows = []
+    for ru in rules:
+        rows.append(f"\\{NAME[ru]} & " + " & ".join(pct(S(D, ru, k).mean() * 100) for D in (base, box) for k in (0, 1)) + " \\\\")
+    for D, dn in ((base, "Main"), (box, "Box")):
+        for ru in rules:
+            n = NAME[ru]
+            if D is box or ru == "hitunc":
+                for k, kn in ((0, "One"), (1, "Two")):
+                    mac(f"{dn}{n}{kn}", pct(S(D, ru, k).mean() * 100))
+                    if ru != "voi":
+                        mac(f"{dn}D{n}{kn}", full(paired(S(D, "voi", k), S(D, ru, k))))
+        mac(f"{dn}HitVsUnc", full(paired(S(D, "hitunc", 0), S(D, "unc", 0))))
+    mac("MainHitUncHit", f"{np.mean([base['hitunc'][i]['steps'][0]['obs_used'] == 1 for i in ids]) * 100:.0f}\\%")
+    mac("MainUncHit", f"{np.mean([base['unc'][i]['steps'][0]['obs_used'] == 1 for i in ids]) * 100:.0f}\\%")
+    for v in VIS:
+        m = np.array([box["voi"][i]["vis"] == v for i in ids])
+        mac(f"BoxHitUncVis{int(v)}", f"{S(box, 'hitunc', 0)[m].mean() * 100:.0f}\\%"); mac(f"BoxOursVis{int(v)}", f"{S(box, 'voi', 0)[m].mean() * 100:.0f}\\%")
+    for ru in ("voi", "hitunc"):              # first touch aimed at the box: more than 12 mm past the back edge of the body
+        far = np.array([box[ru][i]["steps"][0]["touch_rel_mm"] > box[ru][i]["body_mm"][1] + 12 for i in ids])
+        mac(f"Box{NAME[ru]}Far", f"{far.mean() * 100:.0f}\\%")
+    J = (M(box, "voi", 0) <= 1) & (M(box, "hitunc", 0) <= 1)       # neither first touch moved the part by more than 1 mm
+    mac("BoxStillN", int(J.sum())); mac("BoxStillOurs", pct(S(box, "voi", 0)[J].mean() * 100)); mac("BoxStillHitUnc", pct(S(box, "hitunc", 0)[J].mean() * 100))
+    K = (M(box, "voi", 1) <= 2) & (M(box, "hitunc", 1) <= 2)
+    mac("BoxStillTwoN", int(K.sum())); mac("BoxStillTwoOurs", pct(S(box, "voi", 1)[K].mean() * 100)); mac("BoxStillTwoHitUnc", pct(S(box, "hitunc", 1)[K].mean() * 100))
+    mac("BoxHitUncMovedTwo", int((M(box, "hitunc", 1) > 2).sum())); mac("BoxRandMovedOne", int((M(box, "rand", 0) > 2).sum()))
+    tab = ("\\begin{table}[t]\n\\caption{Grasp success on the two part types (240 layouts each, including those in which a touch moved the part).}\n\\label{tab:box}\n\\centering\n\\small\n"
+           "\\begin{tabular}{@{}lcccc@{}}\n\\toprule\n & \\multicolumn{2}{c}{Basic part} & \\multicolumn{2}{c}{Part with a box} \\\\\nRule & 1 touch & 2 touches & 1 touch & 2 touches \\\\\n\\midrule\n"
+           + "\n".join(rows) + "\n\\bottomrule\n\\end{tabular}\n\\end{table}\n")
+    open(os.path.join(ROOT, "paper", "table_box.tex"), "w").write(tab)
 
 
 def vlm(setting):
@@ -376,6 +422,7 @@ if __name__ == "__main__":
         branch(s)
         vlm(s)
     obs_table()
+    box_part()
     spread_rule()
     vlm_point()
     split_model()
