@@ -427,10 +427,10 @@ def pairs_table():
           ("\\Ours{} $-$ \\HitUnc", 2, "MainDHitUncTwo"), ("\\HitUnc{} $-$ \\Unc", 1, "MainHitVsUnc")],
          [("\\Ours{} $-$ \\Fix", 1, "MainDFixOne"), ("\\Fix{} $-$ \\Unc", 1, "MainFixVsUnc")],
          [("\\Ours{} $-$ \\Geom", 1, "MainDGeomOne"), ("\\Ours{} $-$ \\Geom", 2, "MainDGeomTwo"), ("\\Geom{} $-$ \\Unc", 1, "MainGeomVsUnc")],
-         [(("Grasp point: network $-$ rule (touch: rule)", "掴む点：NN $-$ 距離（触る点は距離）"), 2, "SplitDGraspTTwo"),
-          (("Grasp point: network $-$ rule (touch: network)", "掴む点：NN $-$ 距離（触る点は NN）"), 2, "SplitDGraspNTwo"),
-          (("Touch point: network $-$ rule (grasp: network)", "触る点：NN $-$ 距離（掴む点は NN）"), 2, "SplitDTouchNTwo"),
-          (("Touch point: network $-$ rule (grasp: rule)", "触る点：NN $-$ 距離（掴む点は距離）"), 2, "SplitDTouchTTwo")]]
+         [(("Grasp: net. $-$ rule (touch: rule)", "掴む：NN$-$距離*"), 2, "SplitDGraspTTwo"),
+          (("Grasp: net. $-$ rule (touch: net.)", "掴む：NN$-$距離"), 2, "SplitDGraspNTwo"),
+          (("Touch: net. $-$ rule (grasp: net.)", "触る：NN$-$距離"), 2, "SplitDTouchNTwo"),
+          (("Touch: net. $-$ rule (grasp: rule)", "触る：NN$-$距離*"), 2, "SplitDTouchTTwo")]]
     for ja in (0, 1):
         body = []
         for g in R:
@@ -439,12 +439,12 @@ def pairs_table():
                 d, c, w, l, p = pat.match(M[key]).groups()
                 rows.append(f"{n if isinstance(n, str) else n[ja]} & {k} & {d} [{c}] & {w} / {l} & ${p.lstrip('=')}$ \\\\")
             body.append("\n".join(rows))
-        cap = ("Paired comparisons behind Sec.~\\ref{sec:where} (basic part, 240 layouts): difference in success (points) with 95\\% bootstrap CI, number of layouts where only the first or only the second succeeded, and exact McNemar $p$",
-               "\\ref{sec:where} 節の比較の詳細（基本の部品、240 配置）：成功率の差（ポイント）と 95\\% 信頼区間、片方だけが成功した配置の数（前者 / 後者）、McNemar の正確検定の $p$ 値。NN はニューラルネット、距離は距離ルール。")[ja]
-        head = ("Comparison & Touches & Difference & Only one & $p$", "比較 & 回数 & 差 & 片方だけ & $p$")[ja]
+        cap = ("Paired comparisons behind Sec.~\\ref{sec:where} (basic part, 240 layouts): difference in success (points) with 95\\% bootstrap CI, number of layouts where only the first or only the second succeeded, and exact McNemar $p$. $k$: number of touches; net.: network; rule: distance rule.",
+               "\\ref{sec:where} 節の比較の詳細（基本の部品、240 配置）：成功率の差（ポイント）と 95\\% 信頼区間、片方だけが成功した配置の数（前者 / 後者）、McNemar の正確検定の $p$ 値。下の4行は、掴む点または触る点を選ぶモデルだけを入れ替えた比較（NN：ニューラルネット、距離：距離ルール）で、もう一方の点は NN、* では距離ルールで選ぶ。")[ja]
+        head = ("Comparison & $k$ & Difference & Only one & $p$", "比較 & 回数 & 差 & 片方だけ & $p$")[ja]
         open(os.path.join(ROOT, "paper", "table_pairs" + ("_ja" if ja else "") + ".tex"), "w").write(
-            f"\\begin{{table*}}[t]\n\\caption{{{cap}}}\n\\label{{tab:pairs}}\n\\centering\n\\small\n\\begin{{tabular}}{{@{{}}lcccc@{{}}}}\n\\toprule\n{head} \\\\\n\\midrule\n"
-            + "\n\\midrule\n".join(body) + "\n\\bottomrule\n\\end{tabular}\n\\end{table*}\n")
+            f"\\begin{{table}}[t]\n\\caption{{{cap}}}\n\\label{{tab:pairs}}\n\\centering\n\\footnotesize\n\\setlength{{\\tabcolsep}}{{{2.5 if ja else 1.8}pt}}\n\\begin{{tabular}}{{@{{}}lcccc@{{}}}}\n\\toprule\n{head} \\\\\n\\midrule\n"
+            + "\n\\midrule\n".join(body) + "\n\\bottomrule\n\\end{tabular}\n\\end{table}\n")
 
 
 if __name__ == "__main__":

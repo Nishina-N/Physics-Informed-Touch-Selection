@@ -1,11 +1,12 @@
-\begin{table*}[t]
-\caption{Paired comparisons behind Sec.~\ref{sec:where} (basic part, 240 layouts): difference in success (points) with 95\% bootstrap CI, number of layouts where only the first or only the second succeeded, and exact McNemar $p$}
+\begin{table}[t]
+\caption{Paired comparisons behind Sec.~\ref{sec:where} (basic part, 240 layouts): difference in success (points) with 95\% bootstrap CI, number of layouts where only the first or only the second succeeded, and exact McNemar $p$. $k$: number of touches; net.: network; rule: distance rule.}
 \label{tab:pairs}
 \centering
-\small
+\footnotesize
+\setlength{\tabcolsep}{1.8pt}
 \begin{tabular}{@{}lcccc@{}}
 \toprule
-Comparison & Touches & Difference & Only one & $p$ \\
+Comparison & $k$ & Difference & Only one & $p$ \\
 \midrule
 \Ours{} $-$ \Unc & 1 & +15.8 [+10.0, +21.7] & 48 / 10 & $<0.001$ \\
 \Ours{} $-$ \Rand & 1 & +10.4 [+5.4, +15.4] & 33 / 8 & $<0.001$ \\
@@ -20,10 +21,10 @@ Comparison & Touches & Difference & Only one & $p$ \\
 \Ours{} $-$ \Geom & 2 & +4.2 [+1.3, +7.1] & 12 / 2 & $0.013$ \\
 \Geom{} $-$ \Unc & 1 & +15.0 [+8.8, +20.8] & 49 / 13 & $<0.001$ \\
 \midrule
-Grasp point: network $-$ rule (touch: rule) & 2 & +4.6 [+2.1, +7.5] & 11 / 0 & $<0.001$ \\
-Grasp point: network $-$ rule (touch: network) & 2 & +2.9 [+1.3, +5.4] & 7 / 0 & $0.016$ \\
-Touch point: network $-$ rule (grasp: network) & 2 & $-$0.4 [$-$2.1, +1.3] & 2 / 3 & $1.000$ \\
-Touch point: network $-$ rule (grasp: rule) & 2 & +1.3 [$-$1.3, +3.8] & 7 / 4 & $0.549$ \\
+Grasp: net. $-$ rule (touch: rule) & 2 & +4.6 [+2.1, +7.5] & 11 / 0 & $<0.001$ \\
+Grasp: net. $-$ rule (touch: net.) & 2 & +2.9 [+1.3, +5.4] & 7 / 0 & $0.016$ \\
+Touch: net. $-$ rule (grasp: net.) & 2 & $-$0.4 [$-$2.1, +1.3] & 2 / 3 & $1.000$ \\
+Touch: net. $-$ rule (grasp: rule) & 2 & +1.3 [$-$1.3, +3.8] & 7 / 4 & $0.549$ \\
 \bottomrule
 \end{tabular}
-\end{table*}
+\end{table}
