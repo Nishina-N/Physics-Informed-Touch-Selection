@@ -69,7 +69,7 @@ el.append(f"<rect x='40' y='{R2+8}' width='22' height='16' rx='3' fill='{HI_BG}'
 el.append(f"<text x='72' y='{R2+22}' font-size='15' fill='{FG}'>{T('学習した予測器 f_φ を使う所', 'Steps that use the learned predictor f_φ')}</text>")
 el.append(f"<text x='40' y='{R2+52}' font-size='15' fill='{FG}'>{T('候補ごとに f_φ で成功確率を出し、', 'f_φ gives success per candidate,')}</text>")
 el.append(f"<text x='40' y='{R2+74}' font-size='15' fill='{FG}'>{T('200 個の候補で平均する', 'averaged over 200 candidates')}</text>")
-el.append(f"<text x='40' y='{R2+106}' font-size='15' fill='{MUTED}'>{T('比較：③ で「形または当たり外れの不確かさ最大」', 'MaxUnc, MaxUnc-Hit, and Random')}</text>")
+el.append(f"<text x='40' y='{R2+106}' font-size='15' fill='{MUTED}'>{T('比較：③ で「形または当たり外れの不確かさ最大」', 'MaxUnc, Cond1-Only, and Random')}</text>")
 el.append(f"<text x='40' y='{R2+128}' font-size='15' fill='{MUTED}'>{T('　またはランダムに触る（他は同じ）', 'change only step (3)')}</text>")
 el.append(f"<text x='40' y='{R2+152}' font-size='15' fill='{MUTED}'>{T('成功＝4cm 以上持ち上がり、2 秒保持できた', 'Success: lifted ≥ 4 cm, held 2 s')}</text>")
 

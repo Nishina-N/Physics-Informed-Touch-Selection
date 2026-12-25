@@ -14,7 +14,7 @@
 
 \newcommand{\Ours}{Ours}
 \newcommand{\Unc}{MaxUnc}
-\newcommand{\HitUnc}{MaxUnc-Hit}
+\newcommand{\HitUnc}{Cond1-Only}
 \newcommand{\Rand}{Random}
 \newcommand{\Geom}{Ours-Distance}
 \newcommand{\Fix}{Ours-FixedShape}
@@ -165,7 +165,11 @@ u^*=\arg\max_{u\in U}\sum_{o} P(o\mid u,b)\,\max_{g\in G} P(S{=}1\mid g,b_{u,o})
 \end{equation}
 where $U$ is a set of points every 3\,mm along the mean axis, and $b_{u,o}$ is the belief after observing $o$ at $u$. The success of every candidate at every grasp point is computed once, and each $b_{u,o}$ only changes the weights of the candidates, so the lookahead is cheap.
 
-\textbf{Compared rules.} \Unc{} touches where the shape is most uncertain. With $p(u)$ as the fraction of particles whose body lies under $u$, it touches where $p(u)(1-p(u))$ is largest. This applies the rule of Act-VH~\cite{rustler2022actvh} to our problem: touch where the candidates differ most on whether the object is there. On the part with a box, $p(u)$ also counts the box. This $p(u)$ counts only what lies directly under $u$. It ignores the finger width, so it is not the probability of a hit. \HitUnc{} corrects this: with $q(u)$ as the probability of \textsc{hit} under the observation model of Sec.~\ref{sec:obs}, averaged over the particles, it touches where $q(u)(1-q(u))$ is largest. It considers only Condition 1 and ignores Condition 2. Fig.~\ref{fig:rules} compares what the three rules look at, and Fig.~\ref{fig:layout56} shows the grasps after the touches of \Ours{} and \Unc{} in the same layout. \Rand{} chooses a point from $U$ at random.
+\textbf{Compared rules.} \Unc{} touches where the shape is most uncertain. With $p(u)$ as the fraction of particles whose body lies under $u$, it touches where $p(u)(1-p(u))$ is largest. This applies the rule of Act-VH~\cite{rustler2022actvh} to our problem: touch where the candidates differ most on whether the object is there. On the part with a box, $p(u)$ also counts the box. In Act-VH, a touch gives the position of the contact, so even a touch that is sure to hit adds a point on the shape. Here a touch gives only hit or no-hit, so a touch that is sure to hit tells almost nothing.
+
+\HitUnc{} considers only Condition 1. We made it to test whether Condition 2 is needed. It touches where it is hardest to predict whether the finger will hit, not whether the body lies directly under the point. The two differ because the finger is wide and can hit the body even when the body is not directly under it. With $q(u)$ as the probability of \textsc{hit} under the observation model of Sec.~\ref{sec:obs}, averaged over the particles, it touches where $q(u)(1-q(u))$ is largest.
+
+Fig.~\ref{fig:rules} compares what the three rules look at, and Fig.~\ref{fig:layout56} shows the grasps after the touches of \Ours{} and \Unc{} in the same layout. \Rand{} chooses a point from $U$ at random.
 
 \begin{figure*}[t]
 \centering
@@ -353,7 +357,7 @@ A success probability is calibrated if, for example, grasps predicted at 0.9 suc
 
 \textbf{Limitations.} First, all results come from simulation, and we have not tested the method on hardware. How far in front of the body edge the finger already hits, and how far behind the edge the robot must pinch to lift the part, depend on the finger shape and on the contact between the finger and the part. These distances may therefore differ on hardware and may need to be measured again. We also varied the friction coefficient from 0.3 to 1.0, but real friction may lie outside this range. Second, we tested only two part types, and we chose the second one because we expected the rules to differ on it. The results show that Condition 2 can matter, not how often it does. For both, the shape type and the ranges of the unknown lengths are known, and the candidates are drawn from the same ranges as the true parts. We have not tested grasp success when these ranges are wrong. Other part types need candidates from a CAD-based family or from neural shape completion~\cite{rustler2022actvh,rustler2026shapegrasp}, although the touch rule itself does not depend on how the candidates are made. Third, we read the fingertip height in simulation with a Gaussian error of 1\,mm. On hardware, errors from joint encoders, link bending, and the table-height estimate may be larger or biased, which would shift the points where the outcome changes. We also assume no error in the camera pose, the horizontal fingertip position, or the contact force (Table~\ref{tab:noise}).
 
-Fourth, \Unc{} is our re-implementation of the Act-VH rule for this problem, not the original method. \Unc{} is the closer of our two rules to the original; \HitUnc{} is a comparison rule that we made from it: instead of asking whether the body lies directly under the point, it asks whether the finger, given its width, will hit. Fifth, touch points lie on a single line along the part axis. Sixth, the hand path and finger opening are scripted, using fixed waypoints solved by inverse kinematics. Learning and inference decide only the touch and grasp points, so all rules share the same hand motion. On the other hand, we do not plan paths around the board or nearby objects.
+Fourth, \Unc{} is our re-implementation of the Act-VH rule for this problem, not the original method. The original also uses the contact position, which our touches do not give. Fifth, touch points lie on a single line along the part axis. Sixth, the hand path and finger opening are scripted, using fixed waypoints solved by inverse kinematics. Learning and inference decide only the touch and grasp points, so all rules share the same hand motion. On the other hand, we do not plan paths around the board or nearby objects.
 
 \section{Conclusion}
 

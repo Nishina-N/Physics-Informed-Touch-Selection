@@ -15,7 +15,7 @@ OUT = os.path.join(ROOT, "paper", "figures")
 RES = os.environ.get("RES", "results/height")
 VIS = (10.0, 15.0, 20.0, 25.0)
 RULES = [("voi", "Ours", "#2a78d6", ""), ("geom", "Ours-Distance", "#eda100", ""), ("fixshape", "Ours-FixedShape", "#8a5cc2", ""),
-         ("hitunc", "MaxUnc-Hit", "#d1447a", ""), ("unc", "MaxUnc", "#eb6834", "//"), ("rand", "Random", "#1baf7a", "..")]
+         ("hitunc", "Cond1-Only", "#d1447a", ""), ("unc", "MaxUnc", "#eb6834", "//"), ("rand", "Random", "#1baf7a", "..")]
 INK, MUTED, GRID = "#1d2120", "#5f6763", "#e2e3dd"
 
 plt.rcParams.update({"font.family": "DejaVu Sans", "font.size": 8, "axes.edgecolor": MUTED, "axes.labelcolor": INK,

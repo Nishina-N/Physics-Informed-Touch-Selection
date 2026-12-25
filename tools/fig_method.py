@@ -141,7 +141,7 @@ def fig_rules():
             a.legend(handles=[plt.Line2D([], [], color=INK, lw=1.4, marker="v", ms=4.5, label="touch point")], loc="center right", bbox_to_anchor=(1.01, .55), fontsize=6, frameon=False, handlelength=3, borderpad=0)
         strips = [("before touching", MUTED, P_, 0.)]
         occ = lambda q, P=P_: np.array([RT.occupancy(P, x, y) for x, y in q]); hit = lambda q, P=P_: np.array([(F.touch_lik(P, x, y, F.CENTER) + F.touch_lik(P, x, y, F.OTHER)).mean() for x, y in q])
-        for k, (nm, rule, col, fn, pick) in enumerate((("MaxUnc", "unc", UNC, occ, lambda v: v * (1 - v)), ("MaxUnc-Hit", "hitunc", HITU, hit, lambda v: v * (1 - v)), ("Ours", "voi", OURS, lambda q, P=P_: expected(P, F.axis_points(P), q), lambda v: v))):
+        for k, (nm, rule, col, fn, pick) in enumerate((("MaxUnc", "unc", UNC, occ, lambda v: v * (1 - v)), ("Cond1-Only", "hitunc", HITU, hit, lambda v: v * (1 - v)), ("Ours", "voi", OURS, lambda q, P=P_: expected(P, F.axis_points(P), q), lambda v: v))):
             a = ax[k + 1, c]; v = fn(tc_); j = int(np.argmax(pick(v))); a.plot(X, pick(fn(fine)), color=col, lw=1.4)
             a.axvspan(BF, BE, color=BODY, alpha=.13, lw=0)
             if c: a.axvspan(BE + gp, BE + gp + bx, color=BOXC, alpha=.2, lw=0)
@@ -155,7 +155,7 @@ def fig_rules():
             print(name, nm, "picked", T[j], "stored", round(got, 1), "value", v[j].round(3), "p(hit)", hit([tc_[j]]).round(2), "exp", expected(P_, gc, [tc_[j]]).round(3))
             a.set_yticks([]); a.set_ylim(*((0, .29) if k < 2 else (.65, .97)))      # 点数の単位は規則ごとに違うので、目盛りは付けない
             if not c:
-                a.set_ylabel(("MaxUnc\nscore", "MaxUnc-Hit\nscore", "Ours\nscore")[k], color=col, rotation=0, ha="right", va="center", labelpad=5)
+                a.set_ylabel(("MaxUnc\nscore", "Cond1-Only\nscore", "Ours\nscore")[k], color=col, rotation=0, ha="right", va="center", labelpad=5)
             a.spines[["top", "right"]].set_visible(False); a.set_xlim(-3, 58 if not c else 137)
         ax[0, c].set_xlim(*ax[1, c].get_xlim()); ax[4, c].set_xlabel("position along the part (mm)", labelpad=1)
         # 下段：候補（粒子）ごとの一番良い掴む点（×）と、平均で選んだ掴む点（星）。触る前と、各規則で1回触った後
@@ -166,7 +166,7 @@ def fig_rules():
             a.scatter(b, -k + jr.uniform(-.27, .27, len(b)), s=5, marker="x", color=col, lw=.45, alpha=.6); a.plot(g, -k, "*", ms=8, mfc=INK, mec="white", mew=.6, zorder=6)
             if k == 0: g0 = g; a.axvline(g, color=MUTED, lw=.7, ls=":")
             print(name, nm, "grasp", round(g, 1), "best points 5-95%", np.percentile(b, (5, 95)).round(1), "sd", b.std().round(2))
-        a.set_ylim(-3.5, .5); a.set_yticks([0, -1, -2, -3]); a.set_yticklabels([] if c else ["before", "after MaxUnc", "after MaxUnc-Hit", "after Ours"], fontsize=6)
+        a.set_ylim(-3.5, .5); a.set_yticks([0, -1, -2, -3]); a.set_yticklabels([] if c else ["before", "after MaxUnc", "after Cond1-Only", "after Ours"], fontsize=6)
         if not c:
             for t, (_, col, *_r) in zip(a.get_yticklabels(), strips): t.set_color(col)
         if c: a.text(97, -1.5, "$\\times$  best for each candidate\n$\\bigstar$  chosen grasp point", fontsize=6, va="center", linespacing=1.6)

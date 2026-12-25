@@ -26,7 +26,7 @@ def load(d, rule):
 fig, ax = plt.subplots(4, 2, figsize=(3.5, 3.75), sharex=True, sharey=True, gridspec_kw=dict(hspace=.14, wspace=.08, left=.105, right=.99, top=.95, bottom=.09))
 B = np.arange(-50, 116, 5)
 for c, (d, name) in enumerate((("height", "Basic part"), ("box", "Part with a box"))):
-    for k, (rule, nm, col) in enumerate((("voi", "Ours", "#2a78d6"), ("hitunc", "MaxUnc-Hit", "#d1447a"), ("unc", "MaxUnc", "#eb6834"), ("rand", "Random", "#1baf7a"))):
+    for k, (rule, nm, col) in enumerate((("voi", "Ours", "#2a78d6"), ("hitunc", "Cond1-Only", "#d1447a"), ("unc", "MaxUnc", "#eb6834"), ("rand", "Random", "#1baf7a"))):
         a = ax[k, c]; x, ok = load(d, rule); a.axvspan(-16, 0, color=BODY, alpha=.22, lw=0); a.axvline(12, color=INK, lw=.6, ls=":")
         a.hist([x[ok], x[~ok]], B, stacked=True, color=[col, FAIL], rwidth=.88)
         assert x.min() >= B[0] and x.max() <= B[-1]; far = x > 12; print(name, nm, "範囲", x.min().round(1), x.max().round(1), "12mm以上奥", far.sum(), f"{far.mean():.0%}", "成功", ok[far].mean() if far.any() else None, "それ以外", ok[~far].mean().round(3), "失敗", (~ok).sum(), "うち奥", (~ok & far).sum())
