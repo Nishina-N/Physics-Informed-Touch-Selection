@@ -70,20 +70,27 @@ BF, BE = SH + lay["fl"] * 1000, SH + (lay["fl"] + lay["L"]) * 1000
 
 
 def fig_example():
-    fig = plt.figure(figsize=(7.16, 3.6)); g1 = fig.add_gridspec(1, 3, wspace=.16, left=.03, right=.992, top=.93, bottom=.62); g2 = fig.add_gridspec(1, 3, wspace=.24, left=.052, right=.992, top=.44, bottom=.09)
+    fig = plt.figure(figsize=(7.16, 3.6)); g1 = fig.add_gridspec(1, 3, wspace=.16, left=.03, right=.992, top=.895, bottom=.625); g2 = fig.add_gridspec(1, 3, wspace=.24, left=.052, right=.992, top=.44, bottom=.09)
     up, dn = [fig.add_subplot(g1[k]) for k in range(3)], [fig.add_subplot(g2[k]) for k in range(3)]
     # 上段：候補（粒子）
     a = up[0]; bars(a, est); a.axvspan(-4, lay["vis"] * 1000, color="#cfe3f7", alpha=.6, lw=0, zorder=0)
     a.text(3, 41.6, "visible", ha="center", color=OURS, fontsize=6); a.text(34, 41.6, "hidden by the board", ha="center", color=MUTED, fontsize=6)
-    a.set_title("(a) Candidates from the camera", pad=9)
+    a.set_title("(a) Candidates from the camera", pad=14)
     a = up[1]; w = like / like.max(); bars(a, est, w); a.axvline(ta, color=OURS, lw=1.1)
-    a.plot(ta, 41.6, "v", ms=4.5, color=OURS, clip_on=False, zorder=5); a.text(ta + 1.6, 41.6, "touch", color=OURS, fontsize=6)
-    a.set_title("(b) Touch, and weigh the candidates", pad=9)
-    a = up[2]; bars(a, post, seed=1); a.set_title("(c) Updated candidates", pad=9)
+    a.plot(ta, 41.6, "v", ms=4.5, color=OURS, clip_on=False, zorder=5); a.text(ta + 1.6, 41.6, "touch: no-hit", color=OURS, fontsize=6)
+    a.set_title("(b) Touch, and weigh the candidates", pad=14)
+    a = up[2]; bars(a, post, seed=1); a.set_title("(c) Updated candidates", pad=14)
+    # 本体の手前の縁の推定範囲（粒子の5〜95%）。灰色が触る前、青が触った後
+    q0, q1 = [np.percentile((P_[:, 0] + P_[:, 3] - x0) * 1000, (5, 95)) for P_ in (est, post)]; print("body front 5-95% before", q0.round(1), "after", q1.round(1))
+    y = 42.6
+    for x, c in ((q0[0], MUTED), (q1[0], OURS), (q1[1], OURS)):
+        a.plot([x, x], [y - 1.8, y + 1.8], color=c, lw=1.1, clip_on=False)
+    a.annotate("", (q1[0], y), (q0[0], y), arrowprops=dict(arrowstyle="-|>", color=OURS, lw=1.1, shrinkA=0, shrinkB=0, mutation_scale=7), annotation_clip=False)
+    a.text(q1[1] + 1.2, y, "body front: narrower", color=OURS, fontsize=6, va="center")
     for a in up:
         a.set_ylim(-1, 40); a.set_xlabel("position along the part (mm)", labelpad=1); a.set_ylabel("candidates", labelpad=2)
     from matplotlib.patches import Patch
-    up[2].legend(handles=[Patch(color=FLG, label="flange"), Patch(color=BODY, label="body")], loc="lower right", bbox_to_anchor=(1.02, .965), ncol=2, columnspacing=1, fontsize=6, frameon=False, handlelength=1, borderpad=.1)
+    up[2].legend(handles=[Patch(color=FLG, label="flange"), Patch(color=BODY, label="body")], loc="lower right", bbox_to_anchor=(1.02, 0), labelspacing=.3, fontsize=6, frameon=False, handlelength=1, borderpad=.1)
     # 下段：成功確率
     # (d) 代表的な長さ（本体15〜17mm）の部品を真上から見た図に、挟んだ点と成否を打つ
     a = dn[0]; Q = [json.loads(l) for f in sorted(glob.glob("results/gdata_*.jsonl")) for l in open(f)]; Q = [g for g in Q if .015 <= g["L"] <= .017]
