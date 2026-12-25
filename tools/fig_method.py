@@ -77,7 +77,7 @@ def fig_example():
     a.text(3, 41.6, "visible", ha="center", color=OURS, fontsize=6); a.text(34, 41.6, "hidden by the board", ha="center", color=MUTED, fontsize=6)
     a.set_title("(a) Candidates from the camera", pad=9)
     a = up[1]; w = like / like.max(); bars(a, est, w); a.axvline(ta, color=OURS, lw=1.1)
-    a.annotate("touch: no-hit", (ta, 41), (ta + 3, 41.6), color=OURS, fontsize=6, va="bottom"); a.set_ylim(-1, 41)
+    a.plot(ta, 41.6, "v", ms=4.5, color=OURS, clip_on=False, zorder=5); a.text(ta + 1.6, 41.6, "touch", color=OURS, fontsize=6)
     a.set_title("(b) Touch, and weigh the candidates", pad=9)
     a = up[2]; bars(a, post, seed=1); a.set_title("(c) Updated candidates", pad=9)
     for a in up:
