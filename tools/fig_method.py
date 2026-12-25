@@ -70,50 +70,62 @@ BF, BE = SH + lay["fl"] * 1000, SH + (lay["fl"] + lay["L"]) * 1000
 
 
 def fig_example():
-    fig, ax = plt.subplots(2, 3, figsize=(7.16, 3.55), gridspec_kw=dict(height_ratios=[1, 1], hspace=.72, wspace=.2, left=.045, right=.992, top=.935, bottom=.095))
+    fig = plt.figure(figsize=(7.16, 3.6)); g1 = fig.add_gridspec(1, 3, wspace=.16, left=.03, right=.992, top=.93, bottom=.62); g2 = fig.add_gridspec(1, 4, wspace=.3, left=.052, right=.992, top=.44, bottom=.09)
+    up, dn = [fig.add_subplot(g1[k]) for k in range(3)], [fig.add_subplot(g2[k]) for k in range(4)]
     # 上段：候補（粒子）
-    a = ax[0, 0]; bars(a, est); a.axvspan(-4, lay["vis"] * 1000, color="#cfe3f7", alpha=.6, lw=0, zorder=0)
+    a = up[0]; bars(a, est); a.axvspan(-4, lay["vis"] * 1000, color="#cfe3f7", alpha=.6, lw=0, zorder=0)
     a.text(3, 41.6, "visible", ha="center", color=OURS, fontsize=6); a.text(34, 41.6, "hidden by the board", ha="center", color=MUTED, fontsize=6)
     a.set_title("(a) Candidates from the camera", pad=9)
-    a = ax[0, 1]; w = like / like.max(); bars(a, est, w); a.axvline(ta, color=OURS, lw=1.1)
+    a = up[1]; w = like / like.max(); bars(a, est, w); a.axvline(ta, color=OURS, lw=1.1)
     a.annotate("touch: no-hit", (ta, 41), (ta + 3, 41.6), color=OURS, fontsize=6, va="bottom"); a.set_ylim(-1, 41)
     a.set_title("(b) Touch, and weigh the candidates", pad=9)
-    a = ax[0, 2]; bars(a, post, seed=1); a.set_title("(c) Updated candidates", pad=9)
-    for a in ax[0]:
+    a = up[2]; bars(a, post, seed=1); a.set_title("(c) Updated candidates", pad=9)
+    for a in up:
         a.set_ylim(-1, 40); a.set_xlabel("position along the part (mm)", labelpad=1); a.set_ylabel("candidates", labelpad=2)
     from matplotlib.patches import Patch
-    ax[0, 2].legend(handles=[Patch(color=FLG, label="flange"), Patch(color=BODY, label="body")], loc="lower right", bbox_to_anchor=(1.02, .965), ncol=2, columnspacing=1, fontsize=6, frameon=False, handlelength=1, borderpad=.1)
+    up[2].legend(handles=[Patch(color=FLG, label="flange"), Patch(color=BODY, label="body")], loc="lower right", bbox_to_anchor=(1.02, .965), ncol=2, columnspacing=1, fontsize=6, frameon=False, handlelength=1, borderpad=.1)
     # 下段：成功確率
-    # (d) 代表的な部品（フランジ20mm・本体16mm）：横から見た絵の上に、把持の成功率（本体15〜17mmの把持を2mmごとに集計）と予測を重ねる
-    a = ax[1, 0]; G = [json.loads(l) for f in sorted(glob.glob("results/gdata_*.jsonl")) for l in open(f)]
-    G = [g for g in G if abs(g["b"]) < .003 and .015 <= g["L"] <= .017]; u = np.array([g["u"] for g in G]) * 1000; ok = np.array([g["success"] for g in G], float)
-    a.barh(0, 20, left=0, height=.2, align="edge", color=FLG, alpha=.6, lw=0); a.barh(0, 16, left=20, height=1, align="edge", color=BODY, alpha=.3, lw=0)
-    a.text(8, .07, "flange", ha="center", va="center", fontsize=6, color="#8a4a0c"); a.text(28, .07, "body", ha="center", va="center", fontsize=6, color="#8a4a0c")
-    xs = np.arange(12, 42.1, .5); q = np.array([[g["b"] * 1000, g["yaw"], g["L"] * 1000, (g["reach"] - g["u"]) * 1000] for g in G])      # 予測も、集計した把持と同じ横のずれ・向き・長さ・奥行きで平均する
-    pr = [F._PRED.predict_proba(np.column_stack([np.full(len(q), x - 20), q[:, 2] - (x - 20), q[:, 0], q[:, 1], q[:, 2], q[:, 3] + (x - 20)]))[:, 1].mean() for x in xs]
-    a.plot(xs, pr, color=INK, lw=1.2, label="predicted\nby $f_\\phi$")
-    e = np.arange(-6, 20.1, 2); B = [(20 + (l + h) / 2, ok[(u >= l) & (u < h)]) for l, h in zip(e[:-1], e[1:])]; B = [(x, y.mean(), len(y)) for x, y in B if len(y) >= 10]
-    print("(d) n", len(G), [(x, round(y, 2), n) for x, y, n in B]); a.plot([b[0] for b in B], [b[1] for b in B], "o", ms=3.6, color=OURS, label="simulated\ngrasps", zorder=5)
-    a.axhline(0, color="#9aa3ad", lw=.5); a.set_xlim(-4, 58); a.set_ylim(-.05, 1.05); a.set_yticks([0, .5, 1]); a.set_xlabel("grasp point $g$ (mm)", labelpad=1); a.set_ylabel("success rate", labelpad=1)
-    a.legend(loc="upper right", fontsize=6, frameon=False, handlelength=1.2, handletextpad=.4, borderpad=0, bbox_to_anchor=(1.01, 1)); a.set_title("(d) Where a grasp succeeds")
-    a = ax[1, 1]; o = np.argsort(est[:, 0] + est[:, 3]); cols = ("#7a3e06", "#d9731a", "#f0b06a")
+    # (d) 代表的な長さ（本体15〜17mm）の部品を真上から見た図に、挟んだ点と成否を打つ
+    a = dn[0]; Q = [json.loads(l) for f in sorted(glob.glob("results/gdata_*.jsonl")) for l in open(f)]; Q = [g for g in Q if .015 <= g["L"] <= .017]
+    print("(d) all", len(Q), "b range", min(g["b"] for g in Q), max(g["b"] for g in Q)); Q = [Q[k] for k in np.random.default_rng(1).choice(len(Q), 260, replace=False)]
+    a.barh(0, 20, left=0, height=20, color=FLG, alpha=.45, lw=0); a.barh(0, 16, left=20, height=20, color=BODY, alpha=.33, lw=0); a.plot([20, 20, 36, 36, 20], [-10, 10, 10, -10, -10], color="#8a4a0c", lw=.8)
+    for ok, c, m in ((0, "#8b949e", "x"), (1, OURS, "o")):
+        q = [g for g in Q if bool(g["success"]) == bool(ok)]; a.scatter([20 + g["u"] * 1000 for g in q], [g["b"] * 1000 for g in q], s=5, marker=m, color=c, lw=.5 if m == "x" else 0, alpha=.8)
+    for y, d_ in ((-18.5, 1), (18.5, -1)):
+        a.annotate("", (28, y + 8 * d_), (28, y), arrowprops=dict(arrowstyle="-|>", color=INK, lw=1, shrinkA=0, shrinkB=0, mutation_scale=6))
+    a.text(30, 15, "pinch", fontsize=6, va="center"); a.text(6, 0, "flange", ha="center", va="center", fontsize=6, color="#8a4a0c"); a.text(-1, 16, "top view", fontsize=6, color=MUTED, va="center")
+    a.set_xlim(-2, 46); a.set_ylim(-20, 20); a.set_xlabel("position along the part (mm)", labelpad=1); a.set_ylabel("lateral position (mm)", labelpad=0); a.set_title("(d) One body length", pad=10)
+    a.legend(handles=[plt.Line2D([], [], ls="", marker="o", ms=2.5, color=OURS, label="succeeded"), plt.Line2D([], [], ls="", marker="x", ms=2.8, mew=.6, color="#8b949e", label="failed")], loc="lower left", fontsize=6, frameon=False, handletextpad=.1, borderpad=0, labelspacing=.2, bbox_to_anchor=(-.02, .01))
+    a = dn[1]; G = [json.loads(l) for f in sorted(glob.glob("results/gdata_*.jsonl")) for l in open(f)]
+    G = [g for g in G if abs(g["b"]) < .003]; rr = np.random.default_rng(0); G = [G[k] for k in rr.choice(len(G), 900, replace=False)]
+    for ok, c, m, l in ((0, "#9aa3ad", "x", "failed"), (1, OURS, "o", "succeeded")):
+        q = [g for g in G if bool(g["success"]) == bool(ok)]
+        a.scatter([g["u"] * 1000 for g in q], [g["L"] * 1000 for g in q], s=5, marker=m, color=c, lw=.5 if m == "x" else 0, alpha=.75, label=l)
+    lo, hi = 11.7, 20.3; a.set_xlim(-8, 27); a.set_ylim(lo, hi)          # 背景：部品を横から見た並び（本体の長さごとに、フランジ・本体・部品の外）
+    a.fill([-8, 0, 0, -8], [lo, lo, hi, hi], color=FLG, alpha=.45, lw=0, zorder=0); a.fill([0, lo, hi, 0], [lo, lo, hi, hi], color=BODY, alpha=.33, lw=0, zorder=0)
+    a.plot([0, 0], [lo, hi], color="#8a4a0c", lw=.8, zorder=1); a.plot([lo, hi], [lo, hi], color="#8a4a0c", lw=.8, zorder=1)
+    for x, t in ((-4, "flange"), (8, "body"), (23, "table")):
+        a.text(x, hi + .25, t, ha="center", va="bottom", fontsize=6, color="#8a4a0c" if x < 20 else MUTED, linespacing=.9)
+    a.set_yticks([12, 14, 16, 18, 20]); a.set_xlabel("from the body front edge (mm)", labelpad=1); a.set_ylabel("body length (mm)", labelpad=1)
+    a.set_title("(e) All body lengths", pad=10)
+    a = dn[2]; o = np.argsort(est[:, 0] + est[:, 3]); cols = ("#7a3e06", "#d9731a", "#f0b06a")
     for k, (q, c) in enumerate(zip((.1, .5, .9), cols)):
         t = est[o[int(q * len(o))]][None]; f0 = (t[0, 0] - x0) * 1000
         a.plot(A, F.prob_matrix(t, gc)[0], color=c, lw=1.3)
         y = -.12 - .13 * k; b0 = f0 + t[0, 3] * 1000
         a.barh(y, t[0, 3] * 1000, left=f0, height=.09, color=FLG, lw=0); a.barh(y, t[0, 4] * 1000, left=b0, height=.09, color=c, lw=0)
-    a.axhline(0, color="#9aa3ad", lw=.5); a.set_ylim(-.46, 1.05); a.set_yticks([0, .5, 1]); a.set_title("(e) $f_\\phi$ for three candidates")
-    a = ax[1, 2]; a.axvspan(BF, BE, color=BODY, alpha=.2, lw=0); a.text((BF + BE) / 2, .03, "true body", ha="center", fontsize=6, color="#8a4a0c")
+    a.axhline(0, color="#9aa3ad", lw=.5); a.set_ylim(-.46, 1.05); a.set_yticks([0, .5, 1]); a.set_title("(f) $f_\\phi$, three candidates", pad=10)
+    a = dn[3]; a.axvspan(BF, BE, color=BODY, alpha=.2, lw=0); a.text((BF + BE) / 2, .03, "true body", ha="center", fontsize=6, color="#8a4a0c")
     a.plot(A, p0, color=MUTED, lw=1.1, ls=(0, (4, 2))); a.plot(A, p1, color=OURS, lw=1.5)
     for p, c in ((p0, MUTED), (p1, OURS)):
         k = int(p.argmax()); a.plot(k, p[k], "o", ms=4, color=c)
     k = int(p1.argmax()); a.annotate("$g^*$", (k, p1[k]), (k + 2.2, p1[k] + .01), fontsize=8, color=OURS)
     a.text(4, .62, "before\ntouching", color=MUTED, fontsize=6, ha="center"); a.text(20, .8, "after", color=OURS, fontsize=6, ha="center")
-    a.plot(A, np.full(56, -.045), "|", ms=3, mew=.5, color=INK); a.text(1, -.13, "$G$: grasp points, every 1 mm", fontsize=6, va="center")
-    a.axhline(0, color="#9aa3ad", lw=.5); a.set_ylim(-.19, 1.05); a.set_yticks([0, .5, 1]); a.set_title("(f) Average over 200 candidates")
-    for a in ax[1, 1:]:
+    a.plot(A, np.full(56, -.045), "|", ms=3, mew=.5, color=INK); a.text(1, -.13, "$G$: every 1 mm", fontsize=6, va="center")
+    a.axhline(0, color="#9aa3ad", lw=.5); a.set_ylim(-.19, 1.05); a.set_yticks([0, .5, 1]); a.set_title("(g) Average", pad=10)
+    for a in dn[2:]:
         a.set_xlim(-4, 58); a.set_xlabel("grasp point $g$ (mm)", labelpad=1); a.set_ylabel("success probability", labelpad=1)
-    for a in ax.flat:
+    for a in up + dn:
         a.spines[["top", "right"]].set_visible(False)
     fig.savefig("paper/figures/example.pdf"); plt.close(fig)
 

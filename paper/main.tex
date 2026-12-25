@@ -138,7 +138,7 @@ On the 240 layouts of the main comparison, the estimated part yaw was off by \Ca
 \begin{figure*}[t]
 \centering
 \includegraphics[width=\textwidth]{figures/example.pdf}
-\caption{How one touch changes the grasp (layout 56, \Ours; computed with the estimator and network used in the experiments). Positions are measured from the estimated front face. (a) Candidates (particles) that fit the camera image; 40 of the 200 are shown, sorted by where the body begins. (b) The robot touches at the blue line, and the outcome is a no-hit. Candidates that predicted a hit there get a low weight (pale). (c) Candidates after resampling. (d) Where a grasp succeeds on a typical part (flange 20\,mm, body 16\,mm), drawn over its side view. Dots: success rate of the training grasps in 2\,mm bins (body length 15--17\,mm, lateral offset below 3\,mm, 40--73 grasps per bin). Line: prediction of $f_\phi$ averaged over the same grasps. (e) Success predicted by $f_\phi$ for three candidates, drawn below the curves. (f) Success averaged over all candidates, before and after the touch. The robot grasps at $g^*$, the best point in $G$.}
+\caption{How one touch changes the grasp (layout 56, \Ours; computed with the estimator and network used in the experiments). Positions are measured from the estimated front face. (a) Candidates (particles) that fit the camera image; 40 of the 200 are shown, sorted by where the body begins. (b) The robot touches at the blue line, and the outcome is a no-hit. Candidates that predicted a hit there get a low weight (pale). (c) Candidates after resampling. (d) Simulated grasps used to train $f_\phi$, for parts with a body length of 15--17\,mm, seen from above. Each mark is the point between the thumb and the fingers, which close along the arrows (260 of 1,991 grasps; drawn on a part with a 20\,mm flange and a 16\,mm body). (e) Results of simulated grasps used to train $f_\phi$ (900 of the 8,000, lateral offset below 3\,mm), drawn over a side view of the part: each row is a part with the body length on the vertical axis. Most grasps a few millimeters inside the body succeed. (f) Success predicted by $f_\phi$ for three candidates, drawn below the curves. (g) Success averaged over all candidates, before and after the touch. The robot grasps at $g^*$, the best point in $G$.}
 \label{fig:example}
 \end{figure*}
 
@@ -148,7 +148,7 @@ A small multilayer perceptron $f_\phi$ predicts whether pinching candidate $\the
 P(S{=}1\mid g,b)&=\frac{1}{N}\sum_{i=1}^{N} f_\phi\bigl(z(\theta_i,g)\bigr),\\
 g^*(b)&=\arg\max_{g\in G} P(S{=}1\mid g,b),
 \end{align}
-where $G$ is a set of points every 1\,mm along the mean part axis. In words, the robot predicts the success of each grasp point for every candidate, averages the predictions, and grasps at the point with the highest average (Fig.~\ref{fig:example}(d)--(f)).
+where $G$ is a set of points every 1\,mm along the mean part axis. In words, the robot predicts the success of each grasp point for every candidate, averages the predictions, and grasps at the point with the highest average (Fig.~\ref{fig:example}(f) and (g)).
 
 \subsection{Touch observation model and update}\label{sec:obs}
 For candidate $\theta$, let $a$ and $c$ be the axial and lateral coordinates of the touch point $u$. Because the finger is wider than a point, its pad reaches the body from 11\,mm in front of the body front edge to 12\,mm past the back edge. The outcome is therefore \textsc{hit} if
