@@ -1,6 +1,6 @@
 """手法を説明する3つの図を作る（論文用、英語）。数値はすべて実験と同じ推定・予測器・保存済みの結果から出す。
   example.pdf : 1つの配置（56）で、候補 → 触る → 更新 → 掴む点の選択、の流れ
-  rules.pdf   : 同じ配置で、各規則が触る点を選ぶときに見る量（基本の部品と、箱が付いた部品）
+  rules.pdf   : 同じ配置で、各規則が触る点を選ぶ点数と、触る前後の掴む点（基本の部品と、箱が付いた部品）
   height.pdf  : 触った位置と、指先が止まった高さ（results/touch_sweep.jsonl）
 使い方（リポジトリの直下で）: MUJOCO_GL=egl OBS_MODE=2 OBS_HEIGHT=5.5 OBS_NOISE=1 uv run python tools/fig_method.py"""
 import os, sys, json, glob, copy
@@ -128,7 +128,7 @@ def fig_example():
 def fig_rules():
     rb = np.random.default_rng(71000 + I); box = np.column_stack([est, rb.uniform(*RT.GAP_R, len(est)), rb.uniform(*RT.BOX_R, len(est))])
     gp, bx = RT.box_dims(I); gp, bx = gp * 1000, bx * 1000
-    fig, ax = plt.subplots(5, 2, figsize=(7.16, 4.3), sharex="col", gridspec_kw=dict(height_ratios=[.42, 1, 1, 1, 1.25], width_ratios=[1, 1.9], hspace=.2, wspace=.09, left=.118, right=.985, top=.95, bottom=.08))
+    fig, ax = plt.subplots(5, 2, figsize=(7.16, 3.7), sharex="col", gridspec_kw=dict(height_ratios=[.5, .8, .8, .8, 1.5], width_ratios=[1, 1.9], hspace=.2, wspace=.09, left=.118, right=.985, top=.945, bottom=.09))
     for c, (P_, hi, name, res) in enumerate(((est, .055, "Basic part", "results/height"), (box, 0.137, "Part with a box", "results/box"))):
         tc_ = F.axis_points(P_, step=.003, hi=hi); T = 3 * np.arange(len(tc_))
         fine = F.axis_points(P_, step=.001, hi=hi); X = np.arange(len(fine))
@@ -138,30 +138,24 @@ def fig_rules():
             a.barh(0, gp, left=BE, height=.35, align="edge", color=FLG, lw=0); a.barh(0, bx, left=BE + gp, height=1, align="edge", color=BOXC, lw=0); a.text(BE + gp + bx / 2, .5, "box", ha="center", va="center", fontsize=6)
         a.set_ylim(0, 1.1); a.axis("off"); a.set_title(name, pad=2)
         if c:
-            L2 = plt.Line2D; a.legend(handles=[L2([], [], color=INK, lw=1.4, marker="v", ms=4, label="before touching"), L2([], [], color=INK, lw=1, ls=(0, (4, 2)), marker="v", mfc="white", mew=.9, ms=4, label="after one touch")], loc="center right", bbox_to_anchor=(1.01, .55), fontsize=6, frameon=False, handlelength=3, labelspacing=.5, borderpad=0)
+            a.legend(handles=[plt.Line2D([], [], color=INK, lw=1.4, marker="v", ms=4.5, label="touch point")], loc="center right", bbox_to_anchor=(1.01, .55), fontsize=6, frameon=False, handlelength=3, borderpad=0)
         strips = [("before touching", MUTED, P_, 0.)]
         occ = lambda q, P=P_: np.array([RT.occupancy(P, x, y) for x, y in q]); hit = lambda q, P=P_: np.array([(F.touch_lik(P, x, y, F.CENTER) + F.touch_lik(P, x, y, F.OTHER)).mean() for x, y in q])
         for k, (nm, rule, col, fn, pick) in enumerate((("MaxUnc", "unc", UNC, occ, lambda v: v * (1 - v)), ("MaxUnc-Hit", "hitunc", HITU, hit, lambda v: v * (1 - v)), ("Ours", "voi", OURS, lambda q, P=P_: expected(P, F.axis_points(P), q), lambda v: v))):
-            a = ax[k + 1, c]; v = fn(tc_); j = int(np.argmax(pick(v))); a.plot(X, fn(fine), color=col, lw=1.4)
+            a = ax[k + 1, c]; v = fn(tc_); j = int(np.argmax(pick(v))); a.plot(X, pick(fn(fine)), color=col, lw=1.4)
             a.axvspan(BF, BE, color=BODY, alpha=.13, lw=0)
             if c: a.axvspan(BE + gp, BE + gp + bx, color=BOXC, alpha=.2, lw=0)
-            a.axvline(T[j], color=col, lw=.6); a.plot(T[j], v[j], "v" if k < 2 else "o", ms=4.5, color=col, zorder=5)
+            a.axvline(T[j], color=col, lw=.6); a.plot(T[j], pick(v)[j], "v", ms=5, color=col, zorder=5)
             got = stored(res + ("/tselhitunc_*.jsonl" if (rule == "hitunc" and not c) else "/tsel*.jsonl"), rule)["steps"]; o1, got2, got = got[0]["obs_used"], got[1]["touch_rel_mm"], got[0]["touch_rel_mm"]
             # 1回触った後（実験と同じ結果・同じ乱数で粒子を更新）：2回目に触る点を選ぶときに見る量
             P2 = F.update(P_, *tc_[j], o1, copy.deepcopy(RNG0)); sh = (P2[:, 0].mean() - x0) * 1000
-            f2, t2 = F.axis_points(P2, step=.001, hi=hi), F.axis_points(P2, step=.003, hi=hi); v2 = fn(t2, P2); j2 = int(np.argmax(pick(v2)))
-            a.plot(np.arange(len(f2)) + sh, fn(f2, P2), color=col, lw=1, ls=(0, (4, 2)), alpha=.75); a.plot(3 * j2 + sh, v2[j2], "v" if k < 2 else "o", ms=4.5 if abs(3 * j2 + sh - T[j]) > 1 else 7.5, mfc="white" if abs(3 * j2 + sh - T[j]) > 1 else "none", mec=col, mew=.9, zorder=6)
+            t2 = F.axis_points(P2, step=.003, hi=hi); v2 = fn(t2, P2); j2 = int(np.argmax(pick(v2)))
             strips.append((nm, col, P2, sh)); g2 = F.axis_points(P2); print("   grasp after 1st touch at", F.prob_matrix(P2, g2).mean(0).argmax() + round(sh, 1), "body", round(BF, 1), round(BE, 1), "shift of axis", round(sh, 1))
             print("   after obs", o1, "2nd", round(3 * j2 + sh, 1), "stored 2nd (from true front)", round(got2, 1), "shift", round(got - T[j], 1), "value", v2[j2].round(3))
             print(name, nm, "picked", T[j], "stored", round(got, 1), "value", v[j].round(3), "p(hit)", hit([tc_[j]]).round(2), "exp", expected(P_, gc, [tc_[j]]).round(3))
-            if k < 2:
-                a.axhline(.5, color="#9aa3ad", lw=.6, ls=":"); a.set_ylim(0, 1.05); a.set_yticks([0, .5, 1])
-            else:
-                a.set_ylim(0, 1.05); a.set_yticks([0, .5, 1])
+            a.set_yticks([]); a.set_ylim(*((0, .29) if k < 2 else (.65, .97)))      # 点数の単位は規則ごとに違うので、目盛りは付けない
             if not c:
-                a.set_ylabel({0: "MaxUnc:\ntall section\nbelow point", 1: "MaxUnc-Hit:\nfinger hits", 2: "Ours:\nsuccess\nafter touch"}[k], color=col, rotation=0, ha="right", va="center", labelpad=3)
-            else:
-                a.set_yticklabels([])
+                a.set_ylabel(("MaxUnc\nscore", "MaxUnc-Hit\nscore", "Ours\nscore")[k], color=col, rotation=0, ha="right", va="center", labelpad=5)
             a.spines[["top", "right"]].set_visible(False); a.set_xlim(-3, 58 if not c else 137)
         ax[0, c].set_xlim(*ax[1, c].get_xlim()); ax[4, c].set_xlabel("position along the part (mm)", labelpad=1)
         # 下段：候補（粒子）ごとの一番良い掴む点（×）と、平均で選んだ掴む点（星）。触る前と、各規則で1回触った後
