@@ -7,12 +7,15 @@
 \toprule
 Rule & Hidden shape estimated & Touch criterion & Success model & 1 touch & 2 touches & \Ours{} $-$ rule \\
 \midrule
+\multicolumn{7}{@{}l}{\emph{Rules that differ in where they touch}} \\
 \Ours & yes & grasp (lookahead) & network & 91.7\% & 97.1\% & --- \\
-\Geom & yes & grasp (lookahead) & distance rule & 90.8\% & 92.9\% & +0.8 [$-$1.7, +3.3] \\
-\Fix & no (mid-range) & grasp (lookahead) & network & 78.8\% & 85.4\% & +12.9 [+7.5, +18.3] \\
 \HitUnc & yes & outcome uncertainty & network & 90.8\% & 96.3\% & +0.8 [$-$2.1, +3.8] \\
 \Unc & yes & shape uncertainty & network & 75.8\% & 75.8\% & +15.8 [+10.0, +21.7] \\
 \Rand & yes & random & network & 81.3\% & 85.4\% & +10.4 [+5.4, +15.4] \\
+\midrule
+\multicolumn{7}{@{}l}{\emph{\Ours with one part replaced}} \\
+\Fix & no (mid-range) & grasp (lookahead) & network & 78.8\% & 85.4\% & +12.9 [+7.5, +18.3] \\
+\Geom & yes & grasp (lookahead) & distance rule & 90.8\% & 92.9\% & +0.8 [$-$1.7, +3.3] \\
 \bottomrule
 \end{tabular}
 \end{table*}
