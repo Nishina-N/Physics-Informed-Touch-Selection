@@ -161,7 +161,7 @@ g^*(b)&=\arg\max_{g\in G} P(S{=}1\mid g,b)
 \begin{equation}
 \ell_f-11\,\text{mm}\le a<\ell_f+\ell_b+12\,\text{mm}\quad\text{かつ}\quad |c|\le W/2+3\,\text{mm}
 \end{equation}
-のとき結果は \textsc{hit}、それ以外は \textsc{no-hit} である。箱が付いた部品では、同じ余裕を付けた箱の範囲を触った場合も \textsc{hit} である。$a$ の範囲の両端、つまり部品の軸に沿って結果が \textsc{hit} と \textsc{no-hit} の間で変わる位置は、形が既知の部品を触った結果と 3\,mm 以内で合っている（付録~\ref{app:sensing}）。$a$ と $c$ の範囲の端では、\textsc{hit} の確率を急に切り替えず、幅 1\,mm のシグモイドでなめらかに変える。また、どの結果も確率が0にならないよう、結果の確率を一様分布と混ぜる（重み $\epsilon=0.02$）。触った後は、粒子を $P(o\mid u,\theta_i)$ で重み付けして引き直し、値を乱数でわずかに変える（図~\ref{fig:example}(a)〜(c)）。\ref{sec:obsres} 節の4通りの結果では、\textsc{hit} を、本体に当たったのが指先の中央か、指のそれ以外かで2つに分ける。\textsc{no-hit} も、フランジに当たったか、それ以外かで2つに分ける（付録~\ref{app:obs4}）。
+のとき結果は \textsc{hit}、それ以外は \textsc{no-hit} である。箱が付いた部品では、同じ余裕を付けた箱の範囲を触った場合も \textsc{hit} である。$a$ の範囲の両端、つまり部品の軸に沿って結果が \textsc{hit} と \textsc{no-hit} の間で変わる位置は、形が既知の部品を触った結果と 3\,mm 以内で合っている（付録~\ref{app:sensing}）。$a$ と $c$ の範囲の端では、\textsc{hit} の確率を急に切り替えず、幅 1\,mm のシグモイドでなめらかに変える。また、どの候補でも、予測と逆の結果が少なくとも 1\% の確率で出ることにしておく（結果の確率を、重み $\epsilon=0.02$ で一様分布と混ぜる）。1回の読み違いで、正しい候補が消えてしまわないようにするためである。触った後は、粒子を $P(o\mid u,\theta_i)$ で重み付けして引き直し、値を乱数でわずかに変える（図~\ref{fig:example}(a)〜(c)）。\ref{sec:obsres} 節の4通りの結果では、\textsc{hit} を、本体に当たったのが指先の中央か、指のそれ以外かで2つに分ける。\textsc{no-hit} も、フランジに当たったか、それ以外かで2つに分ける（付録~\ref{app:obs4}）。
 
 \subsection{どこを触るかの選択}\label{sec:touchsel}
 ロボットは、触る点の候補 $u$ ごとに先読みをする。各結果の確率と、その結果で信念を更新した後の最良の把持成功確率を計算し、
