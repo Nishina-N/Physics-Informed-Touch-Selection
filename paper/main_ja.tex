@@ -330,7 +330,14 @@ u^*=\arg\max_{u\in U}\sum_{o} P(o\mid u,b)\,\max_{g\in G} P(S{=}1\mid g,b_{u,o})
 
 \textbf{成功率。} 箱が付いた部品で1回触った後の成功率は、\Ours{} が \BoxOursOne{} であったのに対し、\HitUnc{} は \BoxHitUncOne、\Unc{} は \BoxUncOne{} であった（表~\ref{tab:box}）。\Ours{} は \HitUnc{} より \BoxDHitUncOnePt{} ポイント、\Unc{} より \BoxDUncOnePt{} ポイント高く、どちらも有意な差である。見える長さのどの段階でも、\Ours{} が \HitUnc{} を上回った（図~\ref{fig:vis}）。\HitUnc{} と \Unc{} の間には有意な差がなかった。つまりこの部品では、条件1だけを考えても、成功率は有意には上がらなかった。
 
-\textbf{差が出た理由。} おそらく、触った所の違いによる。箱の縁も、触った結果を予測できない所である。\HitUnc{} は、配置の \BoxHitUncFar{} で、1回目に、本体の奥の縁より 12\,mm 以上奥、つまり指がもう本体に当たらない所を触った。\Ours{} がそうしたのは、配置の \BoxOursFar{} だけであった。1回触った後の、本体の手前の縁のばらつきも、中央値で \Ours{} が \BoxOursSD、\HitUnc{} が \BoxHitUncSD{} と、\HitUnc{} の方が大きかった。
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/touch_hist.pdf}
+\caption{部品の種類ごとの 240 配置で、1回目に触った位置の分布。位置は、本体の奥の縁から部品の軸に沿って測る。黒は、触った後の把持に失敗した配置である。色を付けた範囲は、平均の長さ（16\,mm）の本体を示す。点線（12\,mm）より奥では、指はもう本体に当たらない。基本の部品では、\Ours{} と \HitUnc{} はほぼ同じ所を触る。箱が付くと、\HitUnc{} は本体よりずっと奥を触ることが多いが、\Ours{} はほとんど触らない。}
+\label{fig:touchhist}
+\end{figure}
+
+\textbf{差が出た理由。} おそらく、触った所の違いによる（図~\ref{fig:touchhist}）。箱の縁も、触った結果を予測できない所である。\HitUnc{} は、配置の \BoxHitUncFar{} で、1回目に、本体の奥の縁より 12\,mm 以上奥、つまり指がもう本体に当たらない所を触った。\Ours{} がそうしたのは、配置の \BoxOursFar{} だけであった。\HitUnc{} が掴めなかった \BoxHitUncFail{} 配置のうち、\BoxHitUncFailFar{} 配置は、1回目にそうした所を触っていた。1回触った後の、本体の手前の縁のばらつきも、中央値で \Ours{} が \BoxOursSD、\HitUnc{} が \BoxHitUncSD{} と、\HitUnc{} の方が大きかった。
 
 \textbf{部品が動いた影響。} 触って部品が動いたことが失敗の原因とも考えられるので、調べた。どちらの規則でも1回目に触ったときに部品が 1\,mm より大きく動かなかった \BoxStillN{} 配置では、成功率は \Ours{} が \BoxStillOurs、\HitUnc{} が \BoxStillHitUnc{} であった。したがって、1回触った後の差は、部品の動きでは説明できない。2回触った後の差は \BoxDHitUncTwoPt{} ポイントだが、その一部は部品の動きによる。\HitUnc{} では、\BoxHitUncMovedTwo{} 配置で部品が 2\,mm より大きく動いていた。どちらの規則でもそこまで動かなかった \BoxStillTwoN{} 配置では、成功率は \BoxStillTwoOurs{} と \BoxStillTwoHitUnc{} であった。\Rand{} の成功率が低いのも、一部は部品の動きによる。\BoxRandMovedOne{} 配置で、1回目に触ったときに部品が 2\,mm より大きく動き、そのすべてで把持に失敗した。触った所は、すべて本体の \BoxRandMovedMinBehind{} 以上奥で、箱の奥の端の近くか、それより先であった。
 

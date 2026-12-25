@@ -294,6 +294,7 @@ def box_part():
     cosy = {r["i"]: np.cos(np.radians(r["yaw_true_deg"])) for r in load("results/camera_accuracy.jsonl")}   # shelf depth -> part axis
     for ru in ("voi", "hitunc"):              # first touch aimed at the box: more than 12 mm past the back edge of the body
         far = np.array([box[ru][i]["steps"][0]["touch_rel_mm"] / cosy[i] > box[ru][i]["body_mm"][1] + 12 for i in ids])
+        fail = S(box, ru, 0) == 0; mac(f"Box{NAME[ru]}Fail", int(fail.sum())); mac(f"Box{NAME[ru]}FailFar", int((fail & far).sum()))
         mac(f"Box{NAME[ru]}Far", f"{far.mean() * 100:.0f}\\%"); mac(f"Box{NAME[ru]}SD", f"{np.median([box[ru][i]['steps'][0]['body_front_sd_mm'] for i in ids]):.1f}\\,mm")
     mac("BoxRandMovedMinBehind", f"{min(box['rand'][i]['steps'][0]['touch_rel_mm'] / cosy[i] - box['rand'][i]['body_mm'][1] for i in ids if box['rand'][i]['steps'][0]['touch_moved_total_mm'] > 2):.0f}\\,mm")
     J = (M(box, "voi", 0) <= 1) & (M(box, "hitunc", 0) <= 1)       # neither first touch moved the part by more than 1 mm
