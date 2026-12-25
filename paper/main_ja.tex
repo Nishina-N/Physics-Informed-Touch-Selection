@@ -315,7 +315,7 @@ u^*=\arg\max_{u\in U}\sum_{o} P(o\mid u,b)\,\max_{g\in G} P(S{=}1\mid g,b_{u,o})
 
 \textbf{ニューラルネットは必要か。} 簡単な距離ルールに置き換えても（\Geom）、1回触った後の成功率は \MainGeomOne{} で、\Ours{} と有意な差はなく、\Unc{} より \MainGeomVsUncPt{} ポイント高かった。2回触った後は \MainGeomTwo{} で、\Ours{} より \MainDGeomTwoPt{} ポイント低かった。この差がどこから来るかを見るため、触る点と掴む点の選び方を別々に入れ替えた（表~\ref{tab:split}）。差が出たのは掴む点の方で、ニューラルネットで選ぶと、距離ルールで選ぶより \SplitDGraspNTwoPt〜\SplitDGraspTTwoPt{} ポイント高かった。触る点の選び方を替えても、有意な差はなかった。つまり、触る点を選ぶだけなら距離ルールで足りるが、掴む点を選ぶにはニューラルネットの方がよい。これは、成否が主に縁からの距離で決まる、今回の形の範囲での結果である。
 
-\subsection{掴める部位を考える必要があるとき：箱が付いた部品}\label{sec:box}
+\subsection{条件2が必要になるとき：箱が付いた部品}\label{sec:box}
 
 \begin{table}[t]
 \caption{2種類の部品での把持成功率（それぞれ 240 配置。触って部品が動いた配置も含む）}
@@ -373,7 +373,7 @@ C(0.95) & \MainCountCNineFive & \MainCountCNineFiveTouches & \MainCountCNineFive
 \end{tabular}
 \end{table}
 
-触らないと成功率は \MainCountA{} で、$v=10$\,mm では \MainCountAVisTen{} しかなかった（表~\ref{tab:count}）。1回触ると \MainCountBone、2回触ると \MainCountBtwo{} に上がった。この節と以降の節の結果は、基本の部品のものである。$v=10$\,mm（30 配置）では、2回目に触ると成功率がさらに上がった（\MainCountBoneVisTen{} から \MainCountBtwoVisTen）が、20\,mm 以上見える場合は、ほとんど1回で足りた。
+この節と以降の節の結果は、基本の部品のものである。触らないと成功率は \MainCountA{} で、$v=10$\,mm では \MainCountAVisTen{} しかなかった（表~\ref{tab:count}）。1回触ると \MainCountBone、2回触ると \MainCountBtwo{} に上がった。$v=10$\,mm（30 配置）では、2回目に触ると成功率がさらに上がった（\MainCountBoneVisTen{} から \MainCountBtwoVisTen）が、20\,mm 以上見える場合は、ほとんど1回で足りた。
 
 \textbf{予測した成功確率でやめる。} この閾値でやめる規則は、2回目が必要なとき、つまり見える部分が少ないときに、確実に2回目を触るとは言えなかった。C(0.85) は平均 \MainCountCEightFiveTouches{} 回触って \MainCountCEightFive{} で、毎回1回触る場合と有意な差はなかった。理由は、予測した成功確率が、実際の成功率より高すぎたことである。$v=10$\,mm で1回触った後、予測した成功確率は平均 \MainTenPredOne{} だったが、実際の成功率は \MainTenObsOne{} で、閾値の規則は、2回目が必要な所でしばしばやめてしまった。
 
@@ -381,7 +381,7 @@ C(0.95) & \MainCountCNineFive & \MainCountCNineFiveTouches & \MainCountCNineFive
 
 \input{table_stop_ja}
 
-この閾値（3\,mm）は配置 0〜119 で決め、決めるのに使っていない2組（配置 120〜239 と、追加の 240〜359）で確かめた（表~\ref{tab:stop}）。成功率は3組とも 97.5\% で、触った回数は平均 1.5〜1.7 回だった。毎回2回触る場合とほぼ同じ成功率を、より少ない回数で得たことになる。一方、予測した成功確率でやめると、成功率は組によって 95.8〜98.3\% とばらついた。ただし、3組だけでは、どちらの規則が一般に良いとは言えない。また、3回以上触っても、成功率は上がらなかった。追加の 120 配置では、毎回2回で \HoldBtwo、3回で \HoldBthree、4回で \HoldBfour{} で、4回での低下は有意ではない（3回との比較で、McNemar $p=0.125$）。なお、ばらつきの閾値は部品の掴める幅（ここでは 6\,mm 以上）によるので、部品の種類ごとに決める必要がある。
+そこで、手前の縁のばらつきが 3\,mm 以上なら、もう1回触る規則も試した。この閾値は配置 0〜119 で決め、決めるのに使っていない2組（配置 120〜239 と、追加の 240〜359）で確かめた（表~\ref{tab:stop}）。成功率は3組とも 97.5\% で、触った回数は平均 1.5〜1.7 回だった。毎回2回触る場合とほぼ同じ成功率を、より少ない回数で得たことになる。一方、予測した成功確率でやめると、成功率は組によって 95.8〜98.3\% とばらついた。ただし、3組だけでは、どちらの規則が一般に良いとは言えない。また、3回以上触っても、2回の場合と有意な差はなかった。追加の 120 配置では、毎回2回で \HoldBtwo、3回で \HoldBthree、4回で \HoldBfour{} だった（2回との比較で、McNemar $p=1.000$ と $p=0.453$）。なお、ばらつきの閾値は部品の掴める幅（ここでは 6\,mm 以上）によるので、部品の種類ごとに決める必要がある。
 
 \subsection{高さの誤差と、4通りの結果}\label{sec:obsres}
 
@@ -586,6 +586,6 @@ RESULTS_DIR=results/height_holdout \
 # （OBS_MODE=4、results/）
 \end{verbatim}
 \end{footnotesize}
-表~\ref{tab:sweep} は \texttt{tools/touch\_sweep.py} で作る。\texttt{paper/make\_numbers.py} は、保存済みの結果から、成功率、その差、結果の表を作り直す。表~\ref{tab:sweep} と、本文中の一部の値は、別に計算した。\texttt{paper/make\_figures.py} は結果の図を作り直す。\texttt{train\_predictor.py} は \texttt{predictor.pkl} を再現する。配置は乱数の種で固定されているので、配置をやり直すと保存済みの結果と完全に一致する。上の主な設定で \texttt{view\_trial.py 56 --rule voi} を実行すると、図~\ref{fig:layout56} の試行が表示される。コードの中では、\Ours、\HitUnc、\Unc、\Rand、\Geom、\Fix{} を、それぞれ \texttt{voi}、\texttt{hitunc}、\texttt{unc}、\texttt{rand}、\texttt{geom}、\texttt{fixshape} と呼ぶ。
+表~\ref{tab:sweep} は \texttt{tools/touch\_sweep.py} で作る。\texttt{paper/make\_numbers.py} は、保存済みの結果から、成功率、その差、結果の表を作り直す。表~\ref{tab:sweep} と、本文中の一部の値は、別に計算した。\texttt{paper/make\_figures.py} は図~\ref{fig:vis} と図~\ref{fig:calib} を作り直す。ほかの図を作るスクリプトは \texttt{tools/} にある。\texttt{train\_predictor.py} は \texttt{predictor.pkl} を再現する。配置は乱数の種で固定されているので、配置をやり直すと保存済みの結果と完全に一致する。上の主な設定で \texttt{view\_trial.py 56 --rule voi} を実行すると、図~\ref{fig:layout56} の試行が表示される。コードの中では、\Ours、\HitUnc、\Unc、\Rand、\Geom、\Fix{} を、それぞれ \texttt{voi}、\texttt{hitunc}、\texttt{unc}、\texttt{rand}、\texttt{geom}、\texttt{fixshape} と呼ぶ。
 
 \end{document}
