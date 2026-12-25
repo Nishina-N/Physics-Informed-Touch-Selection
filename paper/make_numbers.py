@@ -153,7 +153,7 @@ def rules_table(by, ids):
     S = lambda ru, k: np.array([(hu[i] if ru == "hitunc" else by[i][ru])["steps"][k]["success"] for i in ids], float)
     body = []
     for ru, shp, crit, model in rows:
-        body += {"voi": ["\\multicolumn{7}{@{}l}{\\emph{Rules that differ in where they touch}} \\\\"], "fixshape": ["\\midrule\n\\multicolumn{7}{@{}l}{\\emph{\\Ours{} with one part replaced}} \\\\"]}.get(ru, [])
+        body += {"voi": ["\\multicolumn{7}{@{}l}{\\emph{Rules that differ in where they touch}} \\\\"], "fixshape": ["\\midrule\n\\multicolumn{7}{@{}l}{\\emph{\\Ours\\ with one part replaced}} \\\\"]}.get(ru, [])
         diff = "---" if ru == "voi" else ci(paired(S("voi", 0), S(ru, 0)))
         body.append(f"\\{NAME[ru] if ru != 'voi' else 'Ours'}{{}} & {shp} & {crit} & {model} & "
                     f"{pct(S(ru, 0).mean() * 100)} & {pct(S(ru, 1).mean() * 100)} & {diff} \\\\")
