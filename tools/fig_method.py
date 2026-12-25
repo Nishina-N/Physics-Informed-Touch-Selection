@@ -100,14 +100,9 @@ def fig_example():
     G = [g for g in G if abs(g["b"]) < .003]; rr = np.random.default_rng(0); G = [G[k] for k in rr.choice(len(G), 900, replace=False)]
     for ok, c, m, l in ((0, "#9aa3ad", "x", "failed"), (1, OURS, "o", "succeeded")):
         q = [g for g in G if bool(g["success"]) == bool(ok)]
-        a.scatter([g["u"] * 1000 for g in q], [g["L"] * 1000 for g in q], s=5, marker=m, color=c, lw=.5 if m == "x" else 0, alpha=.75, label=l)
-    lo, hi = 11.7, 20.3; a.set_xlim(-8, 27); a.set_ylim(lo, hi)          # 背景：部品を横から見た並び（本体の長さごとに、フランジ・本体・部品の外）
-    a.fill([-8, 0, 0, -8], [lo, lo, hi, hi], color=FLG, alpha=.45, lw=0, zorder=0); a.fill([0, lo, hi, 0], [lo, lo, hi, hi], color=BODY, alpha=.33, lw=0, zorder=0)
-    a.plot([0, 0], [lo, hi], color="#8a4a0c", lw=.8, zorder=1); a.plot([lo, hi], [lo, hi], color="#8a4a0c", lw=.8, zorder=1)
-    for x, t in ((-4, "flange"), (8, "body"), (23, "table")):
-        a.text(x, hi + .25, t, ha="center", va="bottom", fontsize=6, color="#8a4a0c" if x < 20 else MUTED, linespacing=.9)
-    a.set_yticks([12, 14, 16, 18, 20]); a.set_xlabel("from the body front edge (mm)", labelpad=1); a.set_ylabel("body length (mm)", labelpad=1)
-    a.set_title("(e) All body lengths", pad=10)
+        a.scatter([g["u"] * 1000 for g in q], [g["v"] * 1000 for g in q], s=5, marker=m, color=c, lw=.5 if m == "x" else 0, alpha=.75, label=l)
+    a.set_xlim(-8, 24); a.set_ylim(-8, 24); a.axhline(0, color=INK, lw=.5, zorder=0); a.axvline(0, color=INK, lw=.5, zorder=0)
+    a.set_xlabel("behind the front edge (mm)", labelpad=1); a.set_ylabel("before the back edge (mm)", labelpad=0); a.set_title("(e) All body lengths", pad=10)
     a = dn[2]; o = np.argsort(est[:, 0] + est[:, 3]); cols = ("#7a3e06", "#d9731a", "#f0b06a")
     for k, (q, c) in enumerate(zip((.1, .5, .9), cols)):
         t = est[o[int(q * len(o))]][None]; f0 = (t[0, 0] - x0) * 1000
