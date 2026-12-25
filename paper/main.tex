@@ -37,8 +37,15 @@ Small parts on a shelf are often only partly visible, because the shelf board ab
 \end{abstract}
 
 \section{Introduction}
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/setup.png}
+\caption{Experimental setup (MuJoCo rendering). (a) The robot stands in front of a table with a shelf board 20\,cm above it. The line of sight from the head camera past the front edge of the board reaches only the front of the part. (b) Close-up of the part from the side (flange 20\,mm, body 16\,mm). The camera sees only the front $v$ of the flange top; here $v=10$\,mm. The body, the section that can be pinched, is hidden. (c) The same layout in the head-camera image. The inset enlarges the part. (d) The middle finger touches the part from above, under the board (layout 56, the layout of Fig.~\ref{fig:layout56}). The colors in the side views were changed for visibility.}
+\label{fig:setup}
+\end{figure*}
 
-Humanoid robots in factories and warehouses often pick parts from shelves, where the board above blocks the head camera and leaves only the front of a part visible. For some parts, however, where to pinch depends on the shape of the section hidden by the board, such as where the part becomes tall enough to pinch. A grasp planned from the visible section alone then often fails. A missed grasp under a shelf also moves the part, because the hand drags or flicks it when pulling out. In two of our simulation experiments, \MainFailMoved{} and \MainBranchFailMoved{} of the failed grasps moved the part by more than 10\,mm (Sec.~\ref{sec:cost}). It is therefore safer to touch the part lightly before grasping than to learn from failed grasps.
+
+Humanoid robots in factories and warehouses often pick parts from shelves, where the board above blocks the head camera and leaves only the front of a part visible (Fig.~\ref{fig:setup}). For some parts, however, where to pinch depends on the shape of the section hidden by the board, such as where the part becomes tall enough to pinch. A grasp planned from the visible section alone then often fails. A missed grasp under a shelf also moves the part, because the hand drags or flicks it when pulling out. In two of our simulation experiments, \MainFailMoved{} and \MainBranchFailMoved{} of the failed grasps moved the part by more than 10\,mm (Sec.~\ref{sec:cost}). It is therefore safer to touch the part lightly before grasping than to learn from failed grasps.
 
 The simplest touch is a light touch from above with one finger. The robot lowers the finger until it stops and judges from its height whether there is a tall section of the part around that point. This needs no tactile sensor array, only the fingertip height and a way to detect light contact. The question is whether so simple a touch can locate the graspable section. Such a touch says little about the shape by itself, so the answer depends on where the robot touches. Many works complete a partly seen shape by touch and then grasp~\cite{rustler2022actvh,rustler2023efficient,defarias2021simultaneous,rustler2026shapegrasp}. A common rule is to touch where the shape is most uncertain~\cite{rustler2022actvh,dragiev2013uncertainty,kissoum2023tactile}. This is a good rule for reconstructing the shape, but not always for grasping. To grasp the part, the robot does not need the whole shape; it only needs to know where the graspable section is.
 
@@ -76,7 +83,7 @@ Our contributions are:
 \end{equation}
 where $(x_f,y)$ is the center of the front face and $\psi$ is the yaw (Fig.~\ref{fig:shapes}). With $a$ as the distance from the front face along the part axis, the body occupies $a\in[\ell_f,\ell_f+\ell_b]$. Pinching only the flange does not lift the part. The robot knows that the body is the graspable section, but not where it is. Sec.~\ref{sec:box} uses a second part type with a box behind the body.
 
-\textbf{Visibility.} The part lies under a board 20\,cm above the table, which hides everything on the flange top that is more than $v$ behind the front face, with $v\in\{10,15,20,25\}$\,mm. We call $v$ the visible length. At $v=10$\,mm the body is never visible, while at $v=25$\,mm the camera sees the body front edge in 55\% of layouts; the body is taller than the flange, so the board hides it earlier.
+\textbf{Visibility.} The part lies under a board 20\,cm above the table (Fig.~\ref{fig:setup}), which hides everything on the flange top that is more than $v$ behind the front face, with $v\in\{10,15,20,25\}$\,mm. We call $v$ the visible length. At $v=10$\,mm the body is never visible, while at $v=25$\,mm the camera sees the body front edge in 55\% of layouts; the body is taller than the flange, so the board hides it earlier.
 
 \begin{figure}[t]
 \centering
