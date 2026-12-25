@@ -98,7 +98,14 @@ o\in\{\textsc{hit},\ \textsc{no-hit}\}.
 \end{equation}
 On the basic part, the tall section is always the body. On the part with a box, it can also be the box, and the robot cannot tell which one it hit. \textsc{no-hit} covers both landing on the low flange and reaching the table. On the basic part, the touch position tells which of the two happened: a no-hit near the front is on the flange, and a no-hit farther back is on the table. Merging them therefore loses almost no information. Let $a$ now be the position of the touch along the part axis. The finger is wide, so it hits the body from 11\,mm in front of it to 12\,mm behind it (Sec.~\ref{sec:obs}). A no-hit on the flange therefore needs $a<19$\,mm, and a no-hit on the table behind the part needs $a\ge34$\,mm.
 
-The robot reads the outcome from the height where the fingertip stops: if it stops at least 5.5\,mm above the table, the outcome is \textsc{hit} (Appendix~\ref{app:sensing}). The finger does not always land on its tip: when its pad catches an edge of the 20\,mm-high body, the tip hangs beside the body and stops lower than the body top. Even so, a small error in the height rarely changes the outcome, for two reasons. First, on a part aligned with the hand, a body contact near the flange stops the fingertip at 7.5\,mm or higher, and a flange contact at 3.4\,mm. Second, past the back edge of the body, the finger pad can rest on that edge. The farther back the robot touches, the lower the fingertip stops. About 12\,mm past the edge, the fingertip height falls below 5.5\,mm, and the outcome changes from \textsc{hit} to \textsc{no-hit}. Around there, touching 1\,mm farther back lowers the fingertip by about 1.5\,mm. A 1\,mm error in the height therefore shifts the point where the outcome changes by only about 0.7\,mm.
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/height.pdf}
+\caption{Height at which the fingertip stopped, for touches every 2\,mm along a part of known shape (flange 20\,mm, body 16\,mm). A height of 5.5\,mm or more is a \textsc{hit}. Near the edges, the pad of the finger rests on the body and the tip hangs beside it. The dotted lines show the range in which our model predicts a \textsc{hit}.}
+\label{fig:height}
+\end{figure}
+
+The robot reads the outcome from the height where the fingertip stops: if it stops at least 5.5\,mm above the table, the outcome is \textsc{hit} (Fig.~\ref{fig:height}, Appendix~\ref{app:sensing}). The finger does not always land on its tip: when its pad catches an edge of the 20\,mm-high body, the tip hangs beside the body and stops lower than the body top. Even so, a small error in the height rarely changes the outcome, for two reasons. First, on a part aligned with the hand, a body contact near the flange stops the fingertip at 7.5\,mm or higher, and a flange contact at 3.4\,mm. Second, past the back edge of the body, the finger pad can rest on that edge. The farther back the robot touches, the lower the fingertip stops. About 12\,mm past the edge, the fingertip height falls below 5.5\,mm, and the outcome changes from \textsc{hit} to \textsc{no-hit}. Around there, touching 1\,mm farther back lowers the fingertip by about 1.5\,mm. A 1\,mm error in the height therefore shifts the point where the outcome changes by only about 0.7\,mm.
 
 In simulation, we add a Gaussian error with a standard deviation of 1\,mm to the fingertip height to imitate sensor error. Only as a reference, Sec.~\ref{sec:obsres} tests a richer touch that also tells which part of the finger made contact.
 
@@ -128,20 +135,27 @@ The camera gives two kinds of information: the pixels that show the part (the ma
 
 On the 240 layouts of the main comparison, the estimated part yaw was off by \CamYawMean{} on average (\CamYawPNinetyFive{} at the 95th percentile, \CamYawMax{} at most). The front-face position was off by \CamFrontMean{} on average (\CamFrontPNinetyFive{} at the 95th percentile).
 
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/example.pdf}
+\caption{How one touch changes the grasp (layout 56, \Ours; computed with the estimator and network used in the experiments). Positions are measured from the estimated front face. (a) Candidates (particles) that fit the camera image; 40 of the 200 are shown, sorted by where the body begins. (b) The robot touches at the blue line, and the outcome is a no-hit. Candidates that predicted a hit there get a low weight (pale). (c) Candidates after resampling. (d) Results of simulated grasps used to train $f_\phi$ (900 of the 8,000, lateral offset below 3\,mm). (e) Success predicted by $f_\phi$ for three candidates, drawn below the curves. (f) Success averaged over all candidates, before and after the touch. The robot grasps at $g^*$, the best point in $G$.}
+\label{fig:example}
+\end{figure*}
+
 \subsection{Learned grasp success for each shape candidate}\label{sec:pred}
 A small multilayer perceptron $f_\phi$ predicts whether pinching candidate $\theta$ at grasp point $g$ succeeds. Its input $z(\theta,g)$ has six features: the distance from the body front edge to $g$, the distance from $g$ to the body back edge, the lateral offset, the yaw, the body length, and the depth of $g$ beyond the board front. The physics $\xi$ is not an input but is randomized in the training data, so $f_\phi$ approximates success averaged over $\xi$. Under belief $b$,
 \begin{align}
 P(S{=}1\mid g,b)&=\frac{1}{N}\sum_{i=1}^{N} f_\phi\bigl(z(\theta_i,g)\bigr),\\
 g^*(b)&=\arg\max_{g\in G} P(S{=}1\mid g,b),
 \end{align}
-where $G$ is a set of points every 1\,mm along the mean part axis.
+where $G$ is a set of points every 1\,mm along the mean part axis. In words, the robot predicts the success of each grasp point for every candidate, averages the predictions, and grasps at the point with the highest average (Fig.~\ref{fig:example}(d)--(f)).
 
 \subsection{Touch observation model and update}\label{sec:obs}
 For candidate $\theta$, let $a$ and $c$ be the axial and lateral coordinates of the touch point $u$. Because the finger is wider than a point, its pad reaches the body from 11\,mm in front of the body front edge to 12\,mm past the back edge. The outcome is therefore \textsc{hit} if
 \begin{equation}
 \ell_f-11\,\text{mm}\le a<\ell_f+\ell_b+12\,\text{mm}\quad\text{and}\quad |c|\le W/2+3\,\text{mm},
 \end{equation}
-and \textsc{no-hit} otherwise. On the part with a box, a touch over the box, with the same margins, is also a \textsc{hit}. The two ends of the range of $a$, where the outcome changes between \textsc{hit} and \textsc{no-hit} along the part axis, agree within 3\,mm with touches on a part of known shape (Appendix~\ref{app:sensing}). At the ends of the ranges of $a$ and $c$, the probability of \textsc{hit} changes smoothly, following a 1\,mm sigmoid. The outcome probabilities are also mixed with a uniform distribution (weight $\epsilon=0.02$) so that no outcome has zero probability. After a touch, the particles are reweighted by $P(o\mid u,\theta_i)$, resampled, and slightly perturbed. For the four outcomes in Sec.~\ref{sec:obsres}, \textsc{hit} is split by whether the fingertip center or another part of the finger hit the body, and \textsc{no-hit} by whether the finger landed on the flange or not (Appendix~\ref{app:obs4}).
+and \textsc{no-hit} otherwise. On the part with a box, a touch over the box, with the same margins, is also a \textsc{hit}. The two ends of the range of $a$, where the outcome changes between \textsc{hit} and \textsc{no-hit} along the part axis, agree within 3\,mm with touches on a part of known shape (Appendix~\ref{app:sensing}). At the ends of the ranges of $a$ and $c$, the probability of \textsc{hit} changes smoothly, following a 1\,mm sigmoid. The outcome probabilities are also mixed with a uniform distribution (weight $\epsilon=0.02$) so that no outcome has zero probability. After a touch, the particles are reweighted by $P(o\mid u,\theta_i)$, resampled, and slightly perturbed (Fig.~\ref{fig:example}(a)--(c)). For the four outcomes in Sec.~\ref{sec:obsres}, \textsc{hit} is split by whether the fingertip center or another part of the finger hit the body, and \textsc{no-hit} by whether the finger landed on the flange or not (Appendix~\ref{app:obs4}).
 
 \subsection{Choosing where to touch}\label{sec:touchsel}
 For each candidate touch point $u$, the robot looks ahead: it computes the probability of each outcome and, for each outcome, the best grasp success after updating the belief. It then picks
@@ -151,7 +165,14 @@ u^*=\arg\max_{u\in U}\sum_{o} P(o\mid u,b)\,\max_{g\in G} P(S{=}1\mid g,b_{u,o})
 \end{equation}
 where $U$ is a set of points every 3\,mm along the mean axis, and $b_{u,o}$ is the belief after observing $o$ at $u$. The success of every candidate at every grasp point is computed once, and each $b_{u,o}$ only changes the weights of the candidates, so the lookahead is cheap.
 
-\textbf{Compared rules.} \Unc{} touches where the shape is most uncertain. With $p(u)$ as the fraction of particles whose body lies under $u$, it touches where $p(u)(1-p(u))$ is largest. This applies the rule of Act-VH~\cite{rustler2022actvh} to our problem: touch where the candidates differ most on whether the object is there. On the part with a box, $p(u)$ also counts the box. This $p(u)$ counts only what lies directly under $u$. It ignores the finger width, so it is not the probability of a hit. \HitUnc{} corrects this: with $q(u)$ as the probability of \textsc{hit} under the observation model of Sec.~\ref{sec:obs}, averaged over the particles, it touches where $q(u)(1-q(u))$ is largest. It considers only Condition 1 and ignores Condition 2. \Rand{} chooses a point from $U$ at random.
+\textbf{Compared rules.} \Unc{} touches where the shape is most uncertain. With $p(u)$ as the fraction of particles whose body lies under $u$, it touches where $p(u)(1-p(u))$ is largest. This applies the rule of Act-VH~\cite{rustler2022actvh} to our problem: touch where the candidates differ most on whether the object is there. On the part with a box, $p(u)$ also counts the box. This $p(u)$ counts only what lies directly under $u$. It ignores the finger width, so it is not the probability of a hit. \HitUnc{} corrects this: with $q(u)$ as the probability of \textsc{hit} under the observation model of Sec.~\ref{sec:obs}, averaged over the particles, it touches where $q(u)(1-q(u))$ is largest. It considers only Condition 1 and ignores Condition 2. Fig.~\ref{fig:rules} compares what the three rules look at. \Rand{} chooses a point from $U$ at random.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/rules.pdf}
+\caption{What each rule looks at when choosing the first touch point (layout 56, without and with a box). \Unc{} and \HitUnc{} touch where their probability is closest to 0.5 (dotted line). \Ours{} touches where the expected grasp success after the touch is highest. The markers show the chosen points, and the shaded areas show the true body and box. Around the box, the hit is unpredictable, but touching there raises the expected success only a little. The figure shows how points are chosen, not the grasp results.}
+\label{fig:rules}
+\end{figure*}
 
 \Geom{} uses the same lookahead (\ref{eq:voi}) and grasp choice as \Ours, but replaces the network $f_\phi$ with a \emph{distance rule}: a grasp succeeds if $g$ is at least 3.5\,mm behind the body front edge, at least 2.5\,mm before the back edge, and within 5\,mm laterally. We set these values before this work, from a few dozen preliminary grasps in the same simulator. In those grasps we moved the grasp point in 1.5\,mm steps near the edges, and we added a small margin.
 
