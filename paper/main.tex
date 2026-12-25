@@ -77,27 +77,20 @@ Our contributions are:
 
 \section{Problem Setup}
 
-\textbf{Shape family.} The basic part is one rigid object with a low flange in front (4\,mm high) and a graspable body behind it ($W=20$\,mm wide and high). The shape type is known, but two lengths are not: the flange length $\ell_f\in[10,30]$\,mm and the body length $\ell_b\in[12,20]$\,mm. The state is
+\textbf{Shape family.} The basic part (Fig.~\ref{fig:shapes}(a)) is one rigid object with a low flange in front (4\,mm high) and a graspable body behind it ($W=20$\,mm wide and high). The shape type is known, but two lengths are not: the flange length $\ell_f\in[10,30]$\,mm and the body length $\ell_b\in[12,20]$\,mm. The state is
 \begin{equation}
 \theta=(x_f, y, \psi, \ell_f, \ell_b),
 \end{equation}
-where $(x_f,y)$ is the center of the front face and $\psi$ is the yaw (Fig.~\ref{fig:shapes}). With $a$ as the distance from the front face along the part axis, the body occupies $a\in[\ell_f,\ell_f+\ell_b]$. Pinching only the flange does not lift the part. The robot knows that the body is the graspable section, but not where it is. We also use a second part type, with a box behind the body that is too wide to pinch (Fig.~\ref{fig:boxpart}, Sec.~\ref{sec:box}).
+where $(x_f,y)$ is the center of the front face and $\psi$ is the yaw. With $a$ as the distance from the front face along the part axis, the body occupies $a\in[\ell_f,\ell_f+\ell_b]$. Pinching only the flange does not lift the part. The robot knows that the body is the graspable section, but not where it is. We also use a second part type, with a box behind the body that is too wide to pinch (Fig.~\ref{fig:shapes}(b), Sec.~\ref{sec:box}).
 
 \textbf{Visibility.} The part lies under a board 20\,cm above the table (Fig.~\ref{fig:setup}), which hides everything on the flange top that is more than $v$ behind the front face, with $v\in\{10,15,20,25\}$\,mm. We call $v$ the visible length. At $v=10$\,mm the body is never visible, while at $v=25$\,mm the camera sees the body front edge in 55\% of layouts; the body is taller than the flange, so the board hides it earlier.
 
-\begin{figure}[t]
+\begin{figure*}[t]
 \centering
-\includegraphics[width=\linewidth]{figures/shapes.png}
-\caption{Shape family. Top: three parts with different flange and body lengths (MuJoCo rendering). The board hides everything beyond the dotted line. Bottom: the same layouts seen from the head camera. Only the front of the flange is visible, so the three look the same, yet the place to pinch depends on where the body begins. These are three examples; in the experiments, both lengths are drawn at random for each layout.}
+\includegraphics[width=\textwidth]{figures/parts.png}
+\caption{The two part types (MuJoCo rendering). (a) Basic part: a flange and a body that can be pinched. (b) Part with a box: behind the body, a low plate carries a box that is too wide to pinch. The red lines mark a visible length of $v=10$\,mm; everything beyond them is hidden by the board. (c) The same six parts seen from the head camera, enlarged. All six look the same, yet the place to pinch depends on where the body begins. The parts are examples; in the experiments, all lengths are drawn at random for each layout.}
 \label{fig:shapes}
-\end{figure}
-
-\begin{figure}[t]
-\centering
-\includegraphics[width=\linewidth]{figures/box_part.png}
-\caption{Second part type: three examples (MuJoCo rendering). The body (orange, tall) can be pinched. The box (blue) is too wide to pinch. The board always hides the box and usually hides the body. All lengths are drawn at random for each layout.}
-\label{fig:boxpart}
-\end{figure}
+\end{figure*}
 
 \textbf{Observations.} The robot first gets segmentation and depth from the head camera. It then touches the part lightly from above at a point $u$, which tells only whether there is a tall section of the part around $u$. If the finger comes to rest on a tall section, the outcome is a hit; otherwise, it is a no-hit:
 \begin{equation}
@@ -238,7 +231,7 @@ Table~\ref{tab:setup} lists the setup, and Appendix~\ref{app:setup} gives the de
 
 \textbf{Four touch outcomes.} As a reference, we rerun \Ours{} and \Unc{} on the same 240 layouts with four outcomes determined by checking in the simulator what the finger touched: \textsc{miss}, \textsc{flange}, and \textsc{body} split into fingertip center and other finger parts (Appendix~\ref{app:obs4}). This setting differs from the main one in two ways: it has more outcomes, and it checks the contact directly instead of using the height. We therefore also run hit/no-hit with direct contact checks. We use the same four outcomes to judge each touch, to update the candidates, and to look ahead. We also repeat the touch-count experiment with four outcomes.
 
-\textbf{Part with a box.} We chose the second part type because we expected the two conditions to differ on it (Fig.~\ref{fig:boxpart}). Behind the body of the basic part, a low plate (25--45\,mm long) carries a box (10--30\,mm long, 60\,mm wide, 20\,mm high) that is too wide to pinch. The box is light, as if it were a hollow plastic case. Both lengths are drawn at random for each layout; the robot knows their ranges, but the camera never sees the box. The base layouts, the settings, and the success network are the same as in the main comparison. In 120 grasps at deliberately shifted points, the box changed the result of only two, so we did not retrain the network. We compare \Ours, \HitUnc, \Unc, and \Rand. We fixed the part, all four rules, and the main measure (\Ours{} minus \HitUnc{} after one touch) before running this experiment. In the main comparison on the basic part, in contrast, we added \HitUnc{} after the other rules had been run.
+\textbf{Part with a box.} We chose the second part type because we expected the two conditions to differ on it (Fig.~\ref{fig:shapes}(b)). Behind the body of the basic part, a low plate (25--45\,mm long) carries a box (10--30\,mm long, 60\,mm wide, 20\,mm high) that is too wide to pinch. The box is light, as if it were a hollow plastic case. Both lengths are drawn at random for each layout; the robot knows their ranges, but the camera never sees the box. The base layouts, the settings, and the success network are the same as in the main comparison. In 120 grasps at deliberately shifted points, the box changed the result of only two, so we did not retrain the network. We compare \Ours, \HitUnc, \Unc, and \Rand. We fixed the part, all four rules, and the main measure (\Ours{} minus \HitUnc{} after one touch) before running this experiment. In the main comparison on the basic part, in contrast, we added \HitUnc{} after the other rules had been run.
 
 \textbf{Recording grasps.} Each grasp runs on a copy of the simulation state, and touching continues from the original state. Grasping on a copy gives the same result as grasping without copying.
 

@@ -211,7 +211,7 @@ python run_branch.py 0 2 120 predictor.pkl
 ```
 
 論文（`paper/`）の主な設定は、指先の高さから読む当たり／外れです（`OBS_MODE=2 OBS_HEIGHT=5.5 OBS_NOISE=1 RESULTS_DIR=results/height`）。
-本体の奥に掴めない箱が付いた部品での比較は、これに `PART_BOX=1 RESULTS_DIR=results/box TSEL_RULES=voi,hitunc,unc,rand` を付けて実行します（計画は `results/box/PLAN.md`）。図は `tools/fig_box_part.py` で作れます。
+本体の奥に掴めない箱が付いた部品での比較は、これに `PART_BOX=1 RESULTS_DIR=results/box TSEL_RULES=voi,hitunc,unc,rand` を付けて実行します（計画は `results/box/PLAN.md`）。部品の図は `tools/fig_parts.py` で作れます。
 
 配置は乱数の種で固定しているので、同じ環境なら同じ結果になります（例：`run_touchsel` の配置 0 を再実行し、保存済みの結果と一致することを確認済み）。
 結果は `results/` に追記され、途中で止めても続きから再開します。置き場所は環境変数 `RESULTS_DIR` で変えられます。
