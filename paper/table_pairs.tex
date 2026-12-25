@@ -1,5 +1,5 @@
 \begin{table}[t]
-\caption{Paired comparisons behind Sec.~\ref{sec:where} (basic part, 240 layouts): difference in success (points) with 95\% bootstrap CI, number of layouts where only the first or only the second succeeded, and exact McNemar $p$. $k$: number of touches; net.: network; rule: distance rule.}
+\caption{Paired comparisons behind Sec.~\ref{sec:results} (240 layouts; 120 for when to stop): difference in success (points) with 95\% bootstrap CI, number of layouts where only the first or only the second succeeded, and exact McNemar $p$. $k$: number of touches; net.: network; rule: distance rule.}
 \label{tab:pairs}
 \centering
 \footnotesize
@@ -8,6 +8,7 @@
 \toprule
 Comparison & $k$ & Difference & Only one & $p$ \\
 \midrule
+\multicolumn{5}{@{}l}{\emph{Basic part (Sec.~\ref{sec:where})}} \\
 \Ours{} $-$ \Unc & 1 & +15.8 [+10.0, +21.7] & 48 / 10 & $<0.001$ \\
 \Ours{} $-$ \Rand & 1 & +10.4 [+5.4, +15.4] & 33 / 8 & $<0.001$ \\
 \Ours{} $-$ \HitUnc & 1 & +0.8 [$-$2.1, +3.8] & 7 / 5 & $0.774$ \\
@@ -25,6 +26,17 @@ Grasp: net. $-$ rule (touch: rule) & 2 & +4.6 [+2.1, +7.5] & 11 / 0 & $<0.001$ \
 Grasp: net. $-$ rule (touch: net.) & 2 & +2.9 [+1.3, +5.4] & 7 / 0 & $0.016$ \\
 Touch: net. $-$ rule (grasp: net.) & 2 & $-$0.4 [$-$2.1, +1.3] & 2 / 3 & $1.000$ \\
 Touch: net. $-$ rule (grasp: rule) & 2 & +1.3 [$-$1.3, +3.8] & 7 / 4 & $0.549$ \\
+\midrule
+\multicolumn{5}{@{}l}{\emph{Part with a box (Sec.~\ref{sec:box})}} \\
+\Ours{} $-$ \HitUnc & 1 & +15.8 [+10.8, +21.3] & 43 / 5 & $<0.001$ \\
+\Ours{} $-$ \HitUnc & 2 & +18.3 [+12.9, +23.8] & 48 / 4 & $<0.001$ \\
+\Ours{} $-$ \Unc & 1 & +19.6 [+13.8, +25.4] & 53 / 6 & $<0.001$ \\
+\HitUnc{} $-$ \Unc & 1 & +3.8 [$-$2.5, +9.6] & 32 / 23 & $0.281$ \\
+\midrule
+\multicolumn{5}{@{}l}{\emph{When to stop (Sec.~\ref{sec:count})}} \\
+C(0.85) $-$ always one & -- & +0.8 [$-$4.2, +5.8] & 5 / 4 & $1.000$ \\
+Spread rule $-$ always two & -- & +0.8 [0.0, +2.5] & 1 / 0 & $1.000$ \\
+Spread rule $-$ always one & -- & +5.8 [+1.7, +10.0] & 7 / 0 & $0.016$ \\
 \bottomrule
 \end{tabular}
 \end{table}
