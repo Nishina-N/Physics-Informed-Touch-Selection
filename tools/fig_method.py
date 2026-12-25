@@ -150,14 +150,16 @@ def fig_rules():
             P2 = F.update(P_, *tc_[j], o1, copy.deepcopy(RNG0)); sh = (P2[:, 0].mean() - x0) * 1000
             f2, t2 = F.axis_points(P2, step=.001, hi=hi), F.axis_points(P2, step=.003, hi=hi); v2 = fn(t2, P2); j2 = int(np.argmax(pick(v2)))
             a.plot(np.arange(len(f2)) + sh, fn(f2, P2), color=col, lw=1, ls=(0, (4, 2)), alpha=.75); a.plot(3 * j2 + sh, v2[j2], "v" if k < 2 else "o", ms=4.5 if abs(3 * j2 + sh - T[j]) > 1 else 7.5, mfc="white" if abs(3 * j2 + sh - T[j]) > 1 else "none", mec=col, mew=.9, zorder=6)
+            g2 = F.axis_points(P2); print("   grasp after 1st touch at", F.prob_matrix(P2, g2).mean(0).argmax() + round(sh, 1), "body", round(BF, 1), round(BE, 1), "shift of axis", round(sh, 1))
             print("   after obs", o1, "2nd", round(3 * j2 + sh, 1), "stored 2nd (from true front)", round(got2, 1), "shift", round(got - T[j], 1), "value", v2[j2].round(3))
             print(name, nm, "picked", T[j], "stored", round(got, 1), "value", v[j].round(3), "p(hit)", hit([tc_[j]]).round(2), "exp", expected(P_, gc, [tc_[j]]).round(3))
             if k < 2:
                 a.axhline(.5, color="#9aa3ad", lw=.6, ls=":"); a.set_ylim(0, 1.05); a.set_yticks([0, .5, 1])
             else:
-                a.set_ylim(.65, 1.03); a.set_yticks([.7, .8, .9, 1])
+                a.set_ylim(0, 1.05); a.set_yticks([0, .5, 1])
+                gx = F.prob_matrix(P2, g2).mean(0).argmax() + sh; a.plot(gx, .3, "*", ms=6.5, color=INK, lw=0, zorder=6); a.text(gx, .1, "then grasp", ha="center", va="center", fontsize=6, color=INK); a.text(T[j] + (1 if not c else 1.5), .3, "touch", va="center", fontsize=6, color=col)
             if not c:
-                a.set_ylabel({0: "MaxUnc:\ntall section\nbelow point", 1: "MaxUnc-Hit:\nfinger hits", 2: "Ours:\nexpected\nsuccess"}[k], color=col, rotation=0, ha="right", va="center", labelpad=3)
+                a.set_ylabel({0: "MaxUnc:\ntall section\nbelow point", 1: "MaxUnc-Hit:\nfinger hits", 2: "Ours:\nsuccess\nafter touch"}[k], color=col, rotation=0, ha="right", va="center", labelpad=3)
             else:
                 a.set_yticklabels([])
             a.spines[["top", "right"]].set_visible(False); a.set_xlim(-3, 58 if not c else 137)
