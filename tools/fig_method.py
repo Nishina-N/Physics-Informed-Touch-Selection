@@ -70,8 +70,8 @@ BF, BE = SH + lay["fl"] * 1000, SH + (lay["fl"] + lay["L"]) * 1000
 
 
 def fig_example():
-    fig = plt.figure(figsize=(7.16, 3.6)); g1 = fig.add_gridspec(1, 3, wspace=.16, left=.03, right=.992, top=.93, bottom=.62); g2 = fig.add_gridspec(1, 4, wspace=.3, left=.052, right=.992, top=.44, bottom=.09)
-    up, dn = [fig.add_subplot(g1[k]) for k in range(3)], [fig.add_subplot(g2[k]) for k in range(4)]
+    fig = plt.figure(figsize=(7.16, 3.6)); g1 = fig.add_gridspec(1, 3, wspace=.16, left=.03, right=.992, top=.93, bottom=.62); g2 = fig.add_gridspec(1, 3, wspace=.24, left=.052, right=.992, top=.44, bottom=.09)
+    up, dn = [fig.add_subplot(g1[k]) for k in range(3)], [fig.add_subplot(g2[k]) for k in range(3)]
     # 上段：候補（粒子）
     a = up[0]; bars(a, est); a.axvspan(-4, lay["vis"] * 1000, color="#cfe3f7", alpha=.6, lw=0, zorder=0)
     a.text(3, 41.6, "visible", ha="center", color=OURS, fontsize=6); a.text(34, 41.6, "hidden by the board", ha="center", color=MUTED, fontsize=6)
@@ -102,22 +102,15 @@ def fig_example():
         q = [g for g in G if bool(g["success"]) == bool(ok)]
         a.scatter([g["u"] * 1000 for g in q], [g["v"] * 1000 for g in q], s=5, marker=m, color=c, lw=.5 if m == "x" else 0, alpha=.75, label=l)
     a.set_xlim(-8, 24); a.set_ylim(-8, 24); a.axhline(0, color=INK, lw=.5, zorder=0); a.axvline(0, color=INK, lw=.5, zorder=0)
-    a.set_xlabel("behind the front edge (mm)", labelpad=1); a.set_ylabel("before the back edge (mm)", labelpad=0); a.set_title("(e) All body lengths", pad=10)
-    a = dn[2]; o = np.argsort(est[:, 0] + est[:, 3]); cols = ("#7a3e06", "#d9731a", "#f0b06a")
-    for k, (q, c) in enumerate(zip((.1, .5, .9), cols)):
-        t = est[o[int(q * len(o))]][None]; f0 = (t[0, 0] - x0) * 1000
-        a.plot(A, F.prob_matrix(t, gc)[0], color=c, lw=1.3)
-        y = -.12 - .13 * k; b0 = f0 + t[0, 3] * 1000
-        a.barh(y, t[0, 3] * 1000, left=f0, height=.09, color=FLG, lw=0); a.barh(y, t[0, 4] * 1000, left=b0, height=.09, color=c, lw=0)
-    a.axhline(0, color="#9aa3ad", lw=.5); a.set_ylim(-.46, 1.05); a.set_yticks([0, .5, 1]); a.set_title("(f) $f_\\phi$, three candidates", pad=10)
-    a = dn[3]; a.axvspan(BF, BE, color=BODY, alpha=.2, lw=0); a.text((BF + BE) / 2, .03, "true body", ha="center", fontsize=6, color="#8a4a0c")
+    a.set_xlabel("behind the front edge of the body (mm)", labelpad=1); a.set_ylabel("before the back edge (mm)", labelpad=0); a.set_title("(e) All body lengths", pad=10)
+    a = dn[2]; a.axvspan(BF, BE, color=BODY, alpha=.2, lw=0); a.text((BF + BE) / 2, .03, "true body", ha="center", fontsize=6, color="#8a4a0c")
     a.plot(A, p0, color=MUTED, lw=1.1, ls=(0, (4, 2))); a.plot(A, p1, color=OURS, lw=1.5)
     for p, c in ((p0, MUTED), (p1, OURS)):
         k = int(p.argmax()); a.plot(k, p[k], "o", ms=4, color=c)
     k = int(p1.argmax()); a.annotate("$g^*$", (k, p1[k]), (k + 2.2, p1[k] + .01), fontsize=8, color=OURS)
     a.text(4, .62, "before\ntouching", color=MUTED, fontsize=6, ha="center"); a.text(20, .8, "after", color=OURS, fontsize=6, ha="center")
-    a.plot(A, np.full(56, -.045), "|", ms=3, mew=.5, color=INK); a.text(1, -.13, "$G$: every 1 mm", fontsize=6, va="center")
-    a.axhline(0, color="#9aa3ad", lw=.5); a.set_ylim(-.19, 1.05); a.set_yticks([0, .5, 1]); a.set_title("(g) Average", pad=10)
+    a.plot(A, np.full(56, -.045), "|", ms=3, mew=.5, color=INK); a.text(1, -.13, "$G$: grasp points, every 1 mm", fontsize=6, va="center")
+    a.axhline(0, color="#9aa3ad", lw=.5); a.set_ylim(-.19, 1.05); a.set_yticks([0, .5, 1]); a.set_title("(f) Average over 200 candidates", pad=10)
     for a in dn[2:]:
         a.set_xlim(-4, 58); a.set_xlabel("grasp point $g$ (mm)", labelpad=1); a.set_ylabel("success probability", labelpad=1)
     for a in up + dn:
