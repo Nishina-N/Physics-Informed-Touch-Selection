@@ -84,18 +84,18 @@ def fig_example():
     from matplotlib.patches import Patch
     ax[0, 2].legend(handles=[Patch(color=FLG, label="flange"), Patch(color=BODY, label="body")], loc="lower right", bbox_to_anchor=(1.02, .965), ncol=2, columnspacing=1, fontsize=6, frameon=False, handlelength=1, borderpad=.1)
     # 下段：成功確率
+    # (d) 代表的な部品（フランジ20mm・本体16mm）：横から見た絵の上に、把持の成功率（本体15〜17mmの把持を2mmごとに集計）と予測を重ねる
     a = ax[1, 0]; G = [json.loads(l) for f in sorted(glob.glob("results/gdata_*.jsonl")) for l in open(f)]
-    G = [g for g in G if abs(g["b"]) < .003]; rr = np.random.default_rng(0); G = [G[k] for k in rr.choice(len(G), 900, replace=False)]
-    for ok, c, m, l in ((0, "#9aa3ad", "x", "failed"), (1, OURS, "o", "succeeded")):
-        q = [g for g in G if bool(g["success"]) == bool(ok)]
-        a.scatter([g["u"] * 1000 for g in q], [g["L"] * 1000 for g in q], s=5, marker=m, color=c, lw=.5 if m == "x" else 0, alpha=.75, label=l)
-    lo, hi = 11.7, 20.3; a.set_xlim(-8, 33); a.set_ylim(lo, hi)          # 背景：部品を横から見た並び（本体の長さごとに、フランジ・本体・部品の外）
-    a.fill([-8, 0, 0, -8], [lo, lo, hi, hi], color=FLG, alpha=.45, lw=0, zorder=0); a.fill([0, lo, hi, 0], [lo, lo, hi, hi], color=BODY, alpha=.33, lw=0, zorder=0)
-    a.plot([0, 0], [lo, hi], color="#8a4a0c", lw=.8, zorder=1); a.plot([lo, hi], [lo, hi], color="#8a4a0c", lw=.8, zorder=1)
-    for x, t in ((-4, "flange"), (8, "body"), (24, "table")):
-        a.text(x, hi + .25, t, ha="center", va="bottom", fontsize=6, color="#8a4a0c" if x < 20 else MUTED, linespacing=.9)
-    a.set_yticks([12, 14, 16, 18, 20]); a.set_xlabel("grasp point from the body front edge (mm)", labelpad=1); a.set_ylabel("body length (mm)", labelpad=1)
-    a.legend(loc="lower right", fontsize=6, frameon=True, framealpha=.9, edgecolor="none", handletextpad=.1, borderpad=.2); a.set_title("(d) Simulated grasps for learning $f_\\phi$", pad=10)
+    G = [g for g in G if abs(g["b"]) < .003 and .015 <= g["L"] <= .017]; u = np.array([g["u"] for g in G]) * 1000; ok = np.array([g["success"] for g in G], float)
+    a.barh(0, 20, left=0, height=.2, align="edge", color=FLG, alpha=.6, lw=0); a.barh(0, 16, left=20, height=1, align="edge", color=BODY, alpha=.3, lw=0)
+    a.text(8, .07, "flange", ha="center", va="center", fontsize=6, color="#8a4a0c"); a.text(28, .07, "body", ha="center", va="center", fontsize=6, color="#8a4a0c")
+    xs = np.arange(12, 42.1, .5); q = np.array([[g["b"] * 1000, g["yaw"], g["L"] * 1000, (g["reach"] - g["u"]) * 1000] for g in G])      # 予測も、集計した把持と同じ横のずれ・向き・長さ・奥行きで平均する
+    pr = [F._PRED.predict_proba(np.column_stack([np.full(len(q), x - 20), q[:, 2] - (x - 20), q[:, 0], q[:, 1], q[:, 2], q[:, 3] + (x - 20)]))[:, 1].mean() for x in xs]
+    a.plot(xs, pr, color=INK, lw=1.2, label="predicted\nby $f_\\phi$")
+    e = np.arange(-6, 20.1, 2); B = [(20 + (l + h) / 2, ok[(u >= l) & (u < h)]) for l, h in zip(e[:-1], e[1:])]; B = [(x, y.mean(), len(y)) for x, y in B if len(y) >= 10]
+    print("(d) n", len(G), [(x, round(y, 2), n) for x, y, n in B]); a.plot([b[0] for b in B], [b[1] for b in B], "o", ms=3.6, color=OURS, label="simulated\ngrasps", zorder=5)
+    a.axhline(0, color="#9aa3ad", lw=.5); a.set_xlim(-4, 58); a.set_ylim(-.05, 1.05); a.set_yticks([0, .5, 1]); a.set_xlabel("grasp point $g$ (mm)", labelpad=1); a.set_ylabel("success rate", labelpad=1)
+    a.legend(loc="upper right", fontsize=6, frameon=False, handlelength=1.2, handletextpad=.4, borderpad=0, bbox_to_anchor=(1.01, 1)); a.set_title("(d) Where a grasp succeeds")
     a = ax[1, 1]; o = np.argsort(est[:, 0] + est[:, 3]); cols = ("#7a3e06", "#d9731a", "#f0b06a")
     for k, (q, c) in enumerate(zip((.1, .5, .9), cols)):
         t = est[o[int(q * len(o))]][None]; f0 = (t[0, 0] - x0) * 1000
