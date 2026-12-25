@@ -81,7 +81,7 @@ Our contributions are:
 \begin{equation}
 \theta=(x_f, y, \psi, \ell_f, \ell_b),
 \end{equation}
-where $(x_f,y)$ is the center of the front face and $\psi$ is the yaw (Fig.~\ref{fig:shapes}). With $a$ as the distance from the front face along the part axis, the body occupies $a\in[\ell_f,\ell_f+\ell_b]$. Pinching only the flange does not lift the part. The robot knows that the body is the graspable section, but not where it is. Sec.~\ref{sec:box} uses a second part type with a box behind the body.
+where $(x_f,y)$ is the center of the front face and $\psi$ is the yaw (Fig.~\ref{fig:shapes}). With $a$ as the distance from the front face along the part axis, the body occupies $a\in[\ell_f,\ell_f+\ell_b]$. Pinching only the flange does not lift the part. The robot knows that the body is the graspable section, but not where it is. We also use a second part type, with a box behind the body that is too wide to pinch (Fig.~\ref{fig:boxpart}, Sec.~\ref{sec:box}).
 
 \textbf{Visibility.} The part lies under a board 20\,cm above the table (Fig.~\ref{fig:setup}), which hides everything on the flange top that is more than $v$ behind the front face, with $v\in\{10,15,20,25\}$\,mm. We call $v$ the visible length. At $v=10$\,mm the body is never visible, while at $v=25$\,mm the camera sees the body front edge in 55\% of layouts; the body is taller than the flange, so the board hides it earlier.
 
@@ -90,6 +90,13 @@ where $(x_f,y)$ is the center of the front face and $\psi$ is the yaw (Fig.~\ref
 \includegraphics[width=\linewidth]{figures/shapes.png}
 \caption{Shape family. Top: three parts with different flange and body lengths (MuJoCo rendering). The board hides everything beyond the dotted line. Bottom: the same layouts seen from the head camera. Only the front of the flange is visible, so the three look the same, yet the place to pinch depends on where the body begins. These are three examples; in the experiments, both lengths are drawn at random for each layout.}
 \label{fig:shapes}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/box_part.png}
+\caption{Second part type: three examples (MuJoCo rendering). The body (orange, tall) can be pinched. The box (blue) is too wide to pinch. The board always hides the box and usually hides the body. All lengths are drawn at random for each layout.}
+\label{fig:boxpart}
 \end{figure}
 
 \textbf{Observations.} The robot first gets segmentation and depth from the head camera. It then touches the part lightly from above at a point $u$, which tells only whether there is a tall section of the part around $u$. If the finger comes to rest on a tall section, the outcome is a hit; otherwise, it is a no-hit:
@@ -286,13 +293,6 @@ distance rule & distance rule (\Geom) & \SplitTTOne & \SplitTTTwo \\
 \textbf{Is the network needed?} With the simple distance rule instead of the network (\Geom), success after one touch was \MainGeomOne, not significantly different from \Ours{} and \MainGeomVsUncPt{} points higher than \Unc. After two touches it was \MainGeomTwo, \MainDGeomTwoPt{} points lower than \Ours. To see where this gap comes from, we swapped the model for choosing the touch point and the grasp point separately (Table~\ref{tab:split}). The grasp point made the difference: choosing it with the network gave \SplitDGraspNTwoPt--\SplitDGraspTTwoPt{} points higher success than choosing it with the distance rule. Changing how the touch point is chosen made no significant difference. The distance rule is therefore enough for choosing the touch point, but the network is better for choosing the grasp point. This holds for our shape family, where success depends mainly on the distance to the edges.
 
 \subsection{When the graspable section matters: part with a box}\label{sec:box}
-
-\begin{figure}[t]
-\centering
-\includegraphics[width=\linewidth]{figures/box_part.png}
-\caption{Second part type: three examples (MuJoCo rendering). The body (orange, tall) can be pinched. The box (blue) is too wide to pinch. The board always hides the box and usually hides the body. All lengths are drawn at random for each layout.}
-\label{fig:boxpart}
-\end{figure}
 
 \input{table_box}
 

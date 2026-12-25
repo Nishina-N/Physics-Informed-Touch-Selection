@@ -87,7 +87,7 @@ Japan\\
 \begin{equation}
 \theta=(x_f, y, \psi, \ell_f, \ell_b)
 \end{equation}
-で、$(x_f,y)$ は手前の面の中心、$\psi$ は向きである（図~\ref{fig:shapes}）。部品の軸に沿った座標を $a$ とすると、本体は $a\in[\ell_f,\ell_f+\ell_b]$ を占める。フランジだけを挟んでも、部品は持ち上がらない。ロボットは、本体が掴める部位であることは知っているが、それがどこにあるかは知らない。\ref{sec:box} 節では、本体の奥に箱が付いた2種類目の部品も使う。
+で、$(x_f,y)$ は手前の面の中心、$\psi$ は向きである（図~\ref{fig:shapes}）。部品の軸に沿った座標を $a$ とすると、本体は $a\in[\ell_f,\ell_f+\ell_b]$ を占める。フランジだけを挟んでも、部品は持ち上がらない。ロボットは、本体が掴める部位であることは知っているが、それがどこにあるかは知らない。本体の奥に、幅が広くて挟めない箱が付いた、2種類目の部品も使う（図~\ref{fig:boxpart}、\ref{sec:box} 節）。
 
 \textbf{見え方。} 部品は、机の上 20\,cm にある天板の下に置かれる（図~\ref{fig:setup}）ので、フランジの上面のうち、手前の面から $v$ より奥は隠れる（$v\in\{10,15,20,25\}$\,mm）。$v$ を見える長さと呼ぶ。$v=10$\,mm では本体は一度も見えず、$v=25$\,mm では、配置の 55\% でカメラに本体の手前の縁が見える。本体はフランジより高いので、より手前から天板に隠れる。
 
@@ -96,6 +96,13 @@ Japan\\
 \includegraphics[width=\linewidth]{figures/shapes.png}
 \caption{把持対象部品の形。上：フランジと本体の長さが違う3つの部品（MuJoCo の描画）。点線より奥は天板に隠れる。下：同じ配置を頭部カメラから見た画像。フランジの手前しか見えないので3つは同じに見えるが、挟むべき所は本体がどこから始まるかで変わる。この3つは例で、実験では2つの長さを配置ごとに乱数で決める。}
 \label{fig:shapes}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/box_part.png}
+\caption{2種類目の部品の3つの例（MuJoCo の描画）。本体（オレンジの高い所）は挟める。箱（青）は幅が広くて挟めない。箱はいつも天板に隠れ、本体もたいてい隠れる。長さはすべて配置ごとに乱数で決める。}
+\label{fig:boxpart}
 \end{figure}
 
 \textbf{観測。} ロボットはまず頭部カメラから領域分割と深度を得る。次に、点 $u$ で部品を上から軽く触る。触って分かるのは、そのあたりに部品の高さのある部分があるかないかだけである。指が高さのある部分の上で止まれば「当たり」（\textsc{hit}）、そうでなければ「外れ」（\textsc{no-hit}）とする。
@@ -309,13 +316,6 @@ u^*=\arg\max_{u\in U}\sum_{o} P(o\mid u,b)\,\max_{g\in G} P(S{=}1\mid g,b_{u,o})
 \textbf{ニューラルネットは必要か。} 簡単な距離ルールに置き換えても（\Geom）、1回触った後の成功率は \MainGeomOne{} で、\Ours{} と有意な差はなく、\Unc{} より \MainGeomVsUncPt{} ポイント高かった。2回触った後は \MainGeomTwo{} で、\Ours{} より \MainDGeomTwoPt{} ポイント低かった。この差がどこから来るかを見るため、触る点と掴む点の選び方を別々に入れ替えた（表~\ref{tab:split}）。差が出たのは掴む点の方で、ニューラルネットで選ぶと、距離ルールで選ぶより \SplitDGraspNTwoPt〜\SplitDGraspTTwoPt{} ポイント高かった。触る点の選び方を替えても、有意な差はなかった。つまり、触る点を選ぶだけなら距離ルールで足りるが、掴む点を選ぶにはニューラルネットの方がよい。これは、成否が主に縁からの距離で決まる、今回の形の範囲での結果である。
 
 \subsection{掴める部位を考える必要があるとき：箱が付いた部品}\label{sec:box}
-
-\begin{figure}[t]
-\centering
-\includegraphics[width=\linewidth]{figures/box_part.png}
-\caption{2種類目の部品の3つの例（MuJoCo の描画）。本体（オレンジの高い所）は挟める。箱（青）は幅が広くて挟めない。箱はいつも天板に隠れ、本体もたいてい隠れる。長さはすべて配置ごとに乱数で決める。}
-\label{fig:boxpart}
-\end{figure}
 
 \begin{table}[t]
 \caption{2種類の部品での把持成功率（それぞれ 240 配置。触って部品が動いた配置も含む）}
