@@ -165,13 +165,20 @@ u^*=\arg\max_{u\in U}\sum_{o} P(o\mid u,b)\,\max_{g\in G} P(S{=}1\mid g,b_{u,o})
 \end{equation}
 where $U$ is a set of points every 3\,mm along the mean axis, and $b_{u,o}$ is the belief after observing $o$ at $u$. The success of every candidate at every grasp point is computed once, and each $b_{u,o}$ only changes the weights of the candidates, so the lookahead is cheap.
 
-\textbf{Compared rules.} \Unc{} touches where the shape is most uncertain. With $p(u)$ as the fraction of particles whose body lies under $u$, it touches where $p(u)(1-p(u))$ is largest. This applies the rule of Act-VH~\cite{rustler2022actvh} to our problem: touch where the candidates differ most on whether the object is there. On the part with a box, $p(u)$ also counts the box. This $p(u)$ counts only what lies directly under $u$. It ignores the finger width, so it is not the probability of a hit. \HitUnc{} corrects this: with $q(u)$ as the probability of \textsc{hit} under the observation model of Sec.~\ref{sec:obs}, averaged over the particles, it touches where $q(u)(1-q(u))$ is largest. It considers only Condition 1 and ignores Condition 2. Fig.~\ref{fig:rules} compares what the three rules look at. \Rand{} chooses a point from $U$ at random.
+\textbf{Compared rules.} \Unc{} touches where the shape is most uncertain. With $p(u)$ as the fraction of particles whose body lies under $u$, it touches where $p(u)(1-p(u))$ is largest. This applies the rule of Act-VH~\cite{rustler2022actvh} to our problem: touch where the candidates differ most on whether the object is there. On the part with a box, $p(u)$ also counts the box. This $p(u)$ counts only what lies directly under $u$. It ignores the finger width, so it is not the probability of a hit. \HitUnc{} corrects this: with $q(u)$ as the probability of \textsc{hit} under the observation model of Sec.~\ref{sec:obs}, averaged over the particles, it touches where $q(u)(1-q(u))$ is largest. It considers only Condition 1 and ignores Condition 2. Fig.~\ref{fig:rules} compares what the three rules look at, and Fig.~\ref{fig:layout56} shows the grasps after the touches of \Ours{} and \Unc{} in the same layout. \Rand{} chooses a point from $U$ at random.
 
 \begin{figure*}[t]
 \centering
 \includegraphics[width=\textwidth]{figures/rules.pdf}
 \caption{Where each rule touches first, and how the touch moves the grasp point (layout 56, without and with a box). The shaded areas show the true body and box. Top three rows: the score that each rule computes before touching; it touches where its score is highest. The score is $p(1-p)$ for \Unc{}, $q(1-q)$ for \HitUnc{}, and the expected success of the best grasp after the touch for \Ours{}. Heights cannot be compared between rules, and the axis of \Ours{} does not start at zero. With the box, \HitUnc{} has three peaks of the same height, because it does not consider which touch helps the grasp. Bottom row: where to grasp, before and after one touch. Each cross is the best grasp point if that candidate were the true shape, and the star is the point chosen by averaging over the candidates. \Unc{} touches where the finger is almost sure to hit (96\% without the box, 87\% with it), so its crosses hardly change. \Ours{} touches the flange at 9\,mm, which gathers the crosses on the body and moves the star from 28 to 33\,mm. Without the box, the two peaks of \Ours{} are almost equally high and lie almost where those of \HitUnc{} are, so a touch at the point chosen by either rule gathers the crosses on the body. With the box, \HitUnc{} touches beyond the box, and the crosses stay about as spread as before.}
 \label{fig:rules}
+\end{figure*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.95\textwidth]{figures/layout56.png}
+\caption{Layout 56 ($v=10$\,mm; the body spans 28--41\,mm behind the front face). Top: \Ours{} touches 11\,mm behind the front face and lands on the flange (\textsc{no-hit}). The finger would hit a body that begins up to 11\,mm behind the touch point, so the body must begin more than about 22\,mm back. The spread of the front edge falls to 3.4\,mm, and the grasp succeeds. Bottom: \Unc{} touches 38\,mm behind the front face and hits the body. The front edge keeps a spread of 5.7\,mm (predicted success 0.71), and the grasp fails. The board is not visible in these images. Positions here are measured from the true front face; they are about 2\,mm larger than in Figs.~\ref{fig:example} and~\ref{fig:rules}, which use the estimated front face.}
+\label{fig:layout56}
 \end{figure*}
 
 \Geom{} uses the same lookahead (\ref{eq:voi}) and grasp choice as \Ours, but replaces the network $f_\phi$ with a \emph{distance rule}: a grasp succeeds if $g$ is at least 3.5\,mm behind the body front edge, at least 2.5\,mm before the back edge, and within 5\,mm laterally. We set these values before this work, from a few dozen preliminary grasps in the same simulator. In those grasps we moved the grasp point in 1.5\,mm steps near the edges, and we added a small margin.
@@ -231,6 +238,13 @@ Table~\ref{tab:setup} lists the setup, and Appendix~\ref{app:setup} gives the de
 
 \textbf{Four touch outcomes.} As a reference, we rerun \Ours{} and \Unc{} on the same 240 layouts with four outcomes determined by checking in the simulator what the finger touched: \textsc{miss}, \textsc{flange}, and \textsc{body} split into fingertip center and other finger parts (Appendix~\ref{app:obs4}). This setting differs from the main one in two ways: it has more outcomes, and it checks the contact directly instead of using the height. We therefore also run hit/no-hit with direct contact checks. We use the same four outcomes to judge each touch, to update the candidates, and to look ahead. We also repeat the touch-count experiment with four outcomes.
 
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/success_by_vis.pdf}
+\caption{Grasp success after one hit/no-hit touch, by visible length (240 layouts per part type, 60 per level). Top: basic part. Bottom: part with a box (Sec.~\ref{sec:box}).}
+\label{fig:vis}
+\end{figure}
+
 \textbf{Part with a box.} We chose the second part type because we expected the two conditions to differ on it (Fig.~\ref{fig:shapes}(b)). Behind the body of the basic part, a low plate (25--45\,mm long) carries a box (10--30\,mm long, 60\,mm wide, 20\,mm high) that is too wide to pinch. The box is light, as if it were a hollow plastic case. Both lengths are drawn at random for each layout; the robot knows their ranges, but the camera never sees the box. The base layouts, the settings, and the success network are the same as in the main comparison. In 120 grasps at deliberately shifted points, the box changed the result of only two, so we did not retrain the network. We compare \Ours, \HitUnc, \Unc, and \Rand. We fixed the part, all four rules, and the main measure (\Ours{} minus \HitUnc{} after one touch) before running this experiment. In the main comparison on the basic part, in contrast, we added \HitUnc{} after the other rules had been run.
 
 \textbf{Recording grasps.} Each grasp runs on a copy of the simulation state, and touching continues from the original state. Grasping on a copy gives the same result as grasping without copying.
@@ -243,25 +257,11 @@ Table~\ref{tab:setup} lists the setup, and Appendix~\ref{app:setup} gives the de
 
 \input{table_rules}
 
-\begin{figure}[t]
-\centering
-\includegraphics[width=\linewidth]{figures/success_by_vis.pdf}
-\caption{Grasp success after one hit/no-hit touch, by visible length (240 layouts per part type, 60 per level). Top: basic part. Bottom: part with a box (Sec.~\ref{sec:box}).}
-\label{fig:vis}
-\end{figure}
-
 \textbf{Success rates.} After one touch, grasp success was \MainOursOne{} for \Ours, \MainHitUncOne{} for \HitUnc, \MainRandOne{} for \Rand, and \MainUncOne{} for \Unc{} (Table~\ref{tab:rules}, Fig.~\ref{fig:vis}). \Ours{} was \MainDUncOnePt{} points higher than \Unc{} and \MainDRandOnePt{} points higher than \Rand, and both differences are significant. The difference from \HitUnc{} was only \MainDHitUncOnePt{} points and not significant. For this part, touching where the result is hard to predict is therefore enough to nearly match \Ours. With a second touch, \Ours{} rose to \MainOursTwo{} and \HitUnc{} to \MainHitUncTwo, but \Unc{} stayed at \MainUncTwo. Appendix~\ref{app:pairs} gives the test results.
 
 \textbf{Why \Unc{} fails.} Fig.~\ref{fig:layout56} shows an example. From the camera, the robot knows only that the body begins somewhere behind the visible flange. \Unc{} touches where about half of the candidates have body directly under the point. But the finger also hits a body that begins up to 11\,mm behind this point or ends up to 12\,mm in front of it. Nearly every candidate therefore predicts that the finger will hit the body there. Indeed, on its first touch, \Unc{} hit the body in \MainUncHit{} of the 240 layouts. Because the hit was predictable, it says little about where the front edge is. In \MainUncSameSecond{} of layouts, \Unc{} also touched almost the same place the second time, within 2\,mm of the first. With \HitUnc, in contrast, the first touch hit the body in \MainHitUncHit{} of layouts and missed it in the rest.
 
 \textbf{Where \Ours{} touches.} \Ours{} touches near the edges of the body. In Fig.~\ref{fig:layout56}, it touches just behind the visible region. A hit would mean that the body begins near the front, and a no-hit means that it begins farther back, so the result changes where to grasp. We measure how well the front edge is known by its spread, the standard deviation of the front-edge position over the particles. After one touch, the median spread was \MainOursSD{} for \Ours{} and \MainUncSD{} for \Unc.
-
-\begin{figure*}[t]
-\centering
-\includegraphics[width=0.95\textwidth]{figures/layout56.png}
-\caption{Layout 56 ($v=10$\,mm; the body spans 28--41\,mm behind the front face). Top: \Ours{} touches 11\,mm behind the front face and lands on the flange (\textsc{no-hit}). The finger would hit a body that begins up to 11\,mm behind the touch point, so the body must begin more than about 22\,mm back. The spread of the front edge falls to 3.4\,mm, and the grasp succeeds. Bottom: \Unc{} touches 38\,mm behind the front face and hits the body. The front edge keeps a spread of 5.7\,mm (predicted success 0.71), and the grasp fails. The board is not visible in these images.}
-\label{fig:layout56}
-\end{figure*}
 
 \textbf{Must the shape be estimated too?} When the lengths were fixed at the middle of their ranges and only the position and yaw were estimated (\Fix), success after one touch fell to \MainFixOne, no longer significantly different from \Unc. For example, if the true flange is longer than average, the body is farther back than expected. Because the lengths are fixed, the robot can only conclude that the whole part is farther back, which contradicts the flange position seen by the camera. The gap to \Ours{} was large when much was visible (Appendix~\ref{app:pairs}).
 
